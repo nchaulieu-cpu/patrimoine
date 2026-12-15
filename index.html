@@ -743,12 +743,15 @@ function bilanMois(cle){
   const patri=totalAu(fin)-totalAu(finP)-ouv.reduce((a,e)=>a+e.m,0);
   return{ops,dep,rev,parCat,cote,patri};
 }
+const actif=(f,cle)=>(!f.des||cle>=f.des)&&(!f.fin||cle<=f.fin);
 function etatFixes(cle){
   const cur=mc(auj()),jour=new Date().getDate();
   const notes=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
-  const libres=etat.fixes.filter(f=>!notes.has(f.id));
-  return{notes:etat.fixes.length-libres.length,aNoter:libres.filter(f=>cle<cur||f.jour<=jour),aVenir:cle===cur?libres.filter(f=>f.jour>jour):[]};
+  const actifs=etat.fixes.filter(f=>actif(f,cle)),libres=actifs.filter(f=>!notes.has(f.id));
+  return{total:actifs.length,notes:actifs.length-libres.length,aNoter:libres.filter(f=>cle<cur||f.jour<=jour),aVenir:cle===cur?libres.filter(f=>f.jour>jour):[]};
 }
+const moisCourt=cle=>MOIS[Number(cle.slice(5))-1]+" "+cle.slice(0,4);
+const periodeFixe=f=>(f.des?" · dès "+moisCourt(f.des):"")+(f.fin?" · jusqu'en "+moisCourt(f.fin):"");
 const net=l=>l.reduce((a,f)=>a+(f.type==="rev"?f.m:-f.m),0);
 
 function rendDep(app){
@@ -780,7 +783,7 @@ function rendDep(app){
   h+='<section class="carte"><div class="ligne"><h2>Dépenses fixes</h2>'+(etat.fixes.length?'<button class="lien" id="bFix">Gérer</button>':'')+'</div>';
   if(!etat.fixes.length)h+='<p class="doux petit">Abonnements, crédit, loyer, salaire : enregistre-les une fois, puis note-les chaque mois en un geste.</p><button class="b large" id="bFix">Ajouter une dépense fixe</button>';
   else{
-    h+='<p class="petit"><b>'+F.notes+' sur '+etat.fixes.length+'</b> <span class="doux">notées en '+nomM+'</span></p>';
+    h+='<p class="petit"><b>'+F.notes+' sur '+F.total+'</b> <span class="doux">notées en '+nomM+'</span></p>';
     if(F.aNoter.length)h+='<button class="b plein large" id="bNote">Noter '+(F.aNoter.length===1?"celle":"les "+F.aNoter.length)+' du mois ('+eur(net(F.aNoter),{signe:true})+')</button>'+
       '<p class="doux petit" style="margin-top:-6px">'+F.aNoter.map(f=>esc(f.lib)).join(", ")+'</p>';
     if(F.aVenir.length)h+='<p class="doux petit">À venir ce mois : '+F.aVenir.map(f=>esc(f.lib)+" le "+f.jour).join(", ")+' ('+eur(net(F.aVenir),{signe:true})+')</p>';
@@ -882,9 +885,9 @@ function gereFixes(){
   const tri2=etat.fixes.slice().sort((a,b)=>a.jour-b.jour);
   feuille('<h2>Dépenses fixes</h2><p class="doux petit" style="margin-top:-8px">Elles reviennent chaque mois. Le bouton « Noter » de l\'onglet Dépenses les ajoute à leur date.</p>'+
     (tri2.length?'<div class="liste">'+tri2.map(fx=>{const ca=catDe(fx.type,fx.cat),cp=etat.comptes.find(x=>x.id===fx.c);
-      return'<button class="op" data-fx="'+fx.id+'"><span class="g"><span style="font-weight:600">'+esc(fx.lib)+'</span><span class="doux petit">le '+fx.jour+' · '+esc(ca.nom)+(cp?" · "+esc(cp.nom):"")+'</span></span>'+
+      return'<button class="op" data-fx="'+fx.id+'"><span class="g"><span style="font-weight:600">'+esc(fx.lib)+'</span><span class="doux petit">le '+fx.jour+' · '+esc(ca.nom)+(cp?" · "+esc(cp.nom):"")+periodeFixe(fx)+'</span></span>'+
       '<span class="d num '+(fx.type==="rev"?"plus":"")+'">'+eur(fx.type==="rev"?fx.m:-fx.m,{signe:true,dec:true})+'</span></button>'}).join("")+'</div>'+
-      '<p class="petit">Solde fixe du mois : <b class="num '+cls(net(etat.fixes))+'">'+eur(net(etat.fixes),{signe:true})+'</b></p>':'')+
+      '<p class="petit">Solde fixe de '+MOISL[new Date().getMonth()]+' : <b class="num '+cls(net(etat.fixes.filter(x=>actif(x,mc(auj())))))+'">'+eur(net(etat.fixes.filter(x=>actif(x,mc(auj())))),{signe:true})+'</b></p>':'')+
     '<button class="b plein large" id="gAj">Ajouter une dépense ou un revenu fixe</button><button class="b large" data-ferme>Fermer</button>',
     (f,ferme)=>{
       f.querySelector("#gAj").onclick=()=>{ferme();setTimeout(()=>formFixe(null),120)};
@@ -897,6 +900,8 @@ function formFixe(fx){
     '<div class="seg"><button data-k="dep">Dépense</button><button data-k="rev">Revenu</button></div>'+
     '<div class="champ"><label for="xL">Libellé</label><input id="xL" type="text" maxlength="60" placeholder="Par exemple : abonnement téléphone" value="'+(fx?esc(fx.lib):"")+'"></div>'+
     '<div class="champ"><label for="xM">Montant chaque mois</label><input id="xM" class="num" inputmode="decimal" placeholder="0" value="'+(fx?valTxt(fx.m):"")+'"></div>'+
+    '<div class="boutons"><div class="champ" style="flex:1"><label for="xDe">À partir de <span style="font-weight:400">(facultatif)</span></label><input id="xDe" type="month" value="'+(fx&&fx.des?fx.des:"")+'"></div>'+
+    '<div class="champ" style="flex:1"><label for="xFi">Jusqu\'à <span style="font-weight:400">(facultatif)</span></label><input id="xFi" type="month" value="'+(fx&&fx.fin?fx.fin:"")+'"></div></div>'+
     '<div class="champ"><label for="xJ">Jour du mois</label><input id="xJ" type="number" inputmode="numeric" min="1" max="31" value="'+(fx?fx.jour:new Date().getDate())+'"></div>'+
     '<div class="champ"><span class="lab">Catégorie</span><div class="choix" id="xC"></div></div>'+
     '<div class="champ"><span class="lab">Compte</span><div class="choix">'+puceComptes(compte)+'</div></div>'+
@@ -913,7 +918,9 @@ function formFixe(fx){
         if(isNaN(m)||m<=0){toast("Saisis un montant");return}
         if(!(jour>=1&&jour<=31)){toast("Le jour va de 1 à 31");return}
         if(!cat){toast("Choisis une catégorie");return}
-        const v={type:k,lib,m,jour,cat,c:compte||null};
+        const des=f.querySelector("#xDe").value||null,fin=f.querySelector("#xFi").value||null;
+        if(des&&fin&&fin<des){toast("La fin doit suivre le début");return}
+        const v={type:k,lib,m,jour,cat,c:compte||null,des,fin};
         if(neuf)etat.fixes.push({id:uid(),...v});else Object.assign(fx,v);
         sauve();ferme();rendu();toast("Dépense fixe enregistrée");setTimeout(gereFixes,150);
       };
@@ -998,7 +1005,7 @@ async function exporter(){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);fait();toast("Sauvegarde téléchargée");
 }
 function importer(){
-  feuille('<h2>Importer une sauvegarde</h2><p class="doux">Choisis le fichier exporté, ou colle son texte. Les données actuelles de cet appareil seront remplacées.</p>'+
+  feuille('<h2>Importer une sauvegarde</h2><p class="doux">Choisis le fichier, ou colle son texte. Une sauvegarde complète remplace les données de cet appareil ; une liste de dépenses fixes s\'ajoute sans rien remplacer.</p>'+
     '<input type="file" id="iF" accept="application/json,.json,text/plain">'+
     '<textarea id="iT" placeholder="Ou colle le texte ici"></textarea>'+
     '<button class="b plein large" id="iOk">Importer</button><button class="b large" data-ferme>Annuler</button>',
@@ -1007,12 +1014,36 @@ function importer(){
       f.querySelector("#iF").onchange=e=>{const fi=e.target.files[0];if(!fi)return;const r=new FileReader();r.onload=()=>{it.value=r.result};r.readAsText(fi)};
       f.querySelector("#iOk").onclick=()=>{
         let e;try{e=JSON.parse(it.value)}catch(_){toast("Ce texte n'est pas une sauvegarde valide");return}
+        if(e&&Array.isArray(e.fixes)&&!e.comptes){ferme();setTimeout(()=>ajouteFixes(e),120);return}
         if(!valide(e)){toast("Ce texte n'est pas une sauvegarde de Mon patrimoine");return}
         const ok=()=>{etat=complete(e);sauve();ferme();rendu();toast(etat.comptes.length+" comptes importés")};
         if(etat.ev.length){ferme();setTimeout(()=>demande("Remplacer les données de cet appareil par la sauvegarde ?","Remplacer",()=>{etat=complete(e);sauve();rendu();toast(etat.comptes.length+" comptes importés")},true),120)}
         else ok();
       };
     });
+}
+
+/* Ajout d'une liste de dépenses fixes ({fixes:[…], cats:{…}} facultatif) : rien d'autre ne change.
+   Une dépense fixe déjà présente (même type, libellé et montant) n'est pas ajoutée deux fois.
+   Sans compte connu, elle est rattachée au premier compte courant ouvert. */
+function ajouteFixes(e){
+  const ok=e.fixes.filter(x=>x&&(x.type==="dep"||x.type==="rev")&&x.lib&&x.m>0&&x.jour>=1&&x.jour<=31);
+  const neufs=ok.filter(x=>!etat.fixes.some(f=>f.type===x.type&&f.lib===x.lib&&Math.abs(f.m-x.m)<0.005));
+  if(!neufs.length){toast("Ces dépenses fixes sont déjà dans l'app");return}
+  const nd=neufs.filter(x=>x.type==="dep").length,nr=neufs.length-nd;
+  demande("Ajouter "+(nd?nd+" dépense"+(nd>1?"s":"")+" fixe"+(nd>1?"s":""):"")+(nd&&nr?" et ":"")+(nr?nr+" revenu"+(nr>1?"s":"")+" fixe"+(nr>1?"s":""):"")+" ? Tes comptes et tes opérations ne changent pas.","Ajouter",()=>{
+    const cc=(courantsOuverts()[0]||{}).id||null;
+    for(const x of neufs){
+      const liste=etat.cats[x.type];
+      if(!liste.some(c=>c.id===x.cat)){
+        const src=e.cats&&e.cats[x.type]&&e.cats[x.type].find(c=>c.id===x.cat);
+        liste.push({id:x.cat||uid(),nom:src?src.nom:"Divers",co:Math.max(-1,...liste.map(c=>c.co||0))+1});
+      }
+      etat.fixes.push({id:uid(),type:x.type,lib:String(x.lib).slice(0,60),m:Math.round(x.m*100)/100,jour:Math.round(x.jour),cat:x.cat,
+        c:etat.comptes.some(c=>c.id===x.c)?x.c:cc,des:x.des||null,fin:x.fin||null});
+    }
+    etat.opt.onglet="dep";sauve();rendu();toast(neufs.length+" ajoutées");setTimeout(gereFixes,200);
+  });
 }
 
 /* ---------- Démarrage ---------- */
