@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Patrimoine">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +19,11 @@
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1014;--carte:#171a20;--creux:#1e2128;--ink:#eef0f4;--doux:#8e94a1;--trait:#262a32;--acc:#93a2ff;--acc-doux:#1f2541;--sur:#0e1014;
 --plus:#43c48a;--moins:#ff7b70;--c1:#7f8eff;--c2:#4fc2b5;--c3:#f0b94c;--c4:#6f7684;--c5:#cc8ed3;--ombre:none}}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg)}
+html,body{margin:0;background:var(--bg);overflow-x:hidden;max-width:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-y}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-x:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+button,a,label{touch-action:manipulation}
 body{color:var(--ink);font:16px/1.45 var(--texte);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
 padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
@@ -126,7 +130,7 @@ h1,h2,h3,p{margin:0}
 /* Feuilles */
 .voile{position:fixed;inset:0;background:rgba(10,12,16,.38);z-index:20;opacity:0;transition:opacity .2s}
 .voile.ouvert{opacity:1}
-.feuille{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:22px 22px 0 0;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+.feuille{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:22px 22px 0 0;max-height:92vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
 transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding:10px 18px calc(22px + env(safe-area-inset-bottom))}
 .feuille.ouvert{transform:none}
 .feuille .int{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
@@ -171,7 +175,7 @@ transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);pa
 .stats b{font-size:.98rem}
 .boutons{display:flex;gap:10px}
 .boutons .b{flex:1}
-textarea{font:13px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--creux);border:0;border-radius:12px;padding:12px;width:100%;min-height:120px}
+textarea{font:16px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--creux);border:0;border-radius:12px;padding:12px;width:100%;min-height:120px}
 
 /* Accueil */
 .acc-c{display:flex;align-items:center;gap:12px;padding:10px 0}
@@ -1133,6 +1137,13 @@ function ajouteFixes(e){
     etat.opt.onglet="dep";sauve();rendu();toast(neufs.length+" ajoutées");setTimeout(gereFixes,200);
   });
 }
+
+/* ---------- Comportement d'app : pas de zoom ---------- */
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let dernierAppui=0;
+document.addEventListener("touchend",e=>{const t=Date.now();if(t-dernierAppui<350&&!e.target.closest("input,textarea,select,button,a,label"))e.preventDefault();dernierAppui=t},{passive:false});
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
 
 /* ---------- Démarrage ---------- */
 $("#nav").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{etat.opt.onglet=b.dataset.o;sauve();rendu();window.scrollTo(0,0)});
