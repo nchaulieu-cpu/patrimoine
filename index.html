@@ -828,7 +828,7 @@ function planMois(cle){
 }
 
 /* Dépenses et revenus fixes : ils se comptent tout seuls le jour où ils tombent, à partir du mois de début du suivi.
-   Une ligne supprimée par Nicolas est retenue dans etat.sautes pour ne pas revenir. Avant le solde de départ du
+   Une ligne supprimée par l'utilisateur est retenue dans etat.sautes pour ne pas revenir. Avant le solde de départ du
    compte, la ligne est comptée dans les dépenses du mois mais sans toucher au solde (il l'inclut déjà). */
 function autoFixes(){
   const deb=etat.opt.debut;if(!deb||!etat.fixes.length)return 0;
