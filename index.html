@@ -144,6 +144,27 @@ transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);pa
 .liste>*{border-bottom:1px solid var(--trait)}
 .liste>*:last-child{border-bottom:0}
 .hist{display:flex;justify-content:space-between;gap:10px;padding:11px 0;width:100%;text-align:left;font-size:.95rem}
+.plan .pl{padding:10px 0;border-bottom:1px solid var(--trait);width:100%;text-align:left;font-size:.98rem;line-height:1.3}
+.plan .pl b{flex:none;font-weight:650}
+.plan .tot{border-bottom:0;padding:14px 0 0}
+.plan .tot b{font-size:1.6rem}
+.lienb{color:var(--acc)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.duo button{background:var(--creux);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;text-align:left;border:2px solid transparent;min-height:72px}
+.duo button[aria-pressed=true]{border-color:var(--acc)}
+.duo b{font-size:1.2rem;font-weight:700}
+.duo .grp{margin-top:6px;line-height:1.5}
+.fxl{display:flex;align-items:center;gap:12px;padding:9px 0;width:100%;text-align:left;border-bottom:1px solid var(--trait)}
+.fxl:active{opacity:.6}
+.fxl .g{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.fxl .nom{font-weight:600}
+.fxl .d{flex:none;font-weight:650;text-align:right}
+.fxl.fait .nom,.fxl.fait .d{opacity:.5}
+.jr{flex:none;width:36px;height:36px;border-radius:10px;background:var(--creux);display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:.95rem}
+.jr.rev{background:color-mix(in srgb,var(--plus) 15%,transparent);color:var(--plus)}
+.auj{display:flex;align-items:center;gap:10px;color:var(--acc);font-size:.8rem;font-weight:650;padding:10px 0}
+.auj::before,.auj::after{content:"";flex:1;height:2px;background:var(--acc);border-radius:1px;opacity:.6}
+.ok{color:var(--plus);font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats div{background:var(--carte);border-radius:14px;padding:10px 12px;box-shadow:var(--ombre);display:flex;flex-direction:column}
 .stats span{font-size:.76rem;color:var(--doux)}
@@ -748,58 +769,103 @@ function etatFixes(cle){
   const cur=mc(auj()),jour=new Date().getDate();
   const notes=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
   const actifs=etat.fixes.filter(f=>actif(f,cle)),libres=actifs.filter(f=>!notes.has(f.id));
-  return{total:actifs.length,notes:actifs.length-libres.length,aNoter:libres.filter(f=>cle<cur||f.jour<=jour),aVenir:cle===cur?libres.filter(f=>f.jour>jour):[]};
+  return{total:actifs.length,notes:actifs.length-libres.length,aNoter:libres.filter(f=>cle<cur||(cle===cur&&f.jour<=jour)),aVenir:cle>cur?libres:cle===cur?libres.filter(f=>f.jour>jour):[]};
 }
 const moisCourt=cle=>MOIS[Number(cle.slice(5))-1]+" "+cle.slice(0,4);
 const periodeFixe=f=>(f.des?" · dès "+moisCourt(f.des):"")+(f.fin?" · jusqu'en "+moisCourt(f.fin):"");
 const net=l=>l.reduce((a,f)=>a+(f.type==="rev"?f.m:-f.m),0);
 
+let filtreFx="tout";
+/* Regroupe les entrées par personne : « Alex : part du loyer » va dans « Alex » ;
+   un libellé sans préfixe qui contient un nom de groupe (« Argent de poche des parents ») y va aussi. */
+function groupesEntrees(liste){
+  const pref=l=>{const m=/^(.{1,30}?)\s*:\s/.exec(l);return m?m[1].trim():null};
+  const noms=[...new Set(liste.map(f=>pref(f.lib)).filter(Boolean))];
+  const g={};
+  for(const f of liste){
+    const p=pref(f.lib)||noms.find(n=>f.lib.toLowerCase().includes(n.toLowerCase()))||f.lib;
+    const cle=noms.find(n=>n.toLowerCase()===p.toLowerCase())||p;
+    g[cle]=(g[cle]||0)+f.m;
+  }
+  return Object.entries(g).sort((a,b)=>b[1]-a[1]);
+}
+function planMois(cle){
+  const fx=etat.fixes.filter(f=>actif(f,cle));
+  const entrees=fx.filter(f=>f.type==="rev").reduce((a,f)=>a+f.m,0),sorties=fx.filter(f=>f.type==="dep").reduce((a,f)=>a+f.m,0);
+  const autres=etat.ev.filter(e=>e.k==="rev"&&!e.fixe&&e.d.startsWith(cle)).reduce((a,e)=>a+e.m,0);
+  const budget=etat.opt.quotidien||0;
+  return{fx,entrees:entrees+autres,fixes:entrees,autres,sorties,budget,cote:entrees+autres-sorties-budget};
+}
+
 function rendDep(app){
-  const cur=mc(auj());const cle=moisVu&&moisVu<=cur?moisVu:cur;moisVu=cle;
-  const B=bilanMois(cle),prev=decal(cle,-1),j=new Date().getDate();
-  const prevDep=etat.ev.filter(e=>e.k==="dep"&&e.d.startsWith(prev)&&(cle!==cur||Number(e.d.slice(8))<=j)).reduce((a,e)=>a+e.m,0);
+  const cur=mc(auj()),max=decal(cur,1);const cle=moisVu&&moisVu<=max?moisVu:cur;moisVu=cle;
+  const B=bilanMois(cle),P=planMois(cle),F=etatFixes(cle),j=new Date().getDate(),enCours=cle===cur,futur=cle>cur;
   const nomM=MOISL[Number(cle.slice(5))-1];
+  const quotidien=B.ops.filter(e=>e.k==="dep"&&!e.fixe).reduce((a,e)=>a+e.m,0);
   let h='<header class="tete"><p class="titre">Dépenses</p><div class="moisnav"><button id="mP" aria-label="Mois précédent">‹</button>'+
-    '<span style="font-weight:600;min-width:7.5em;text-align:center">'+libMois(cle)+'</span><button id="mS" aria-label="Mois suivant" '+(cle>=cur?"disabled":"")+'>›</button></div></header>';
-  h+='<section class="hero"><p class="total num">'+eur(B.dep)+'</p><p class="evol doux" style="font-weight:500">dépensés en '+nomM+
-     (prevDep||B.dep?' · '+(cle===cur?"le mois dernier à la même date":"en "+MOISL[Number(prev.slice(5))-1])+' : <span class="num">'+eur(prevDep)+'</span>':'')+'</p>';
-  const bu=etat.opt.budget;
-  if(bu){
-    const reste=bu-B.dep,part=Math.min(100,B.dep/bu*100);
-    h+='<button id="bBud" style="text-align:left;display:flex;flex-direction:column;gap:6px;margin-top:8px"><div class="jauge" style="width:100%"><i style="width:'+part+'%;'+(reste<0?"background:var(--moins)":"")+'"></i></div>'+
-       '<span class="petit"><span class="doux">Budget '+eur(bu)+' · </span><b class="num '+(reste<0?"moins":"")+'">'+(reste<0?"dépassé de "+eur(-reste):"reste "+eur(reste))+'</b>'+
-       (cle===cur&&reste>=0?'<span class="doux"> pour '+(nbJours(cle)-j+1)+' jours</span>':'')+'</span></button>';
-  }else h+='<button class="lien" id="bBud" style="align-self:flex-start;padding-left:0">Fixer un budget mensuel</button>';
-  h+='</section>';
+    '<span style="font-weight:600;min-width:7.5em;text-align:center">'+libMois(cle)+'</span><button id="mS" aria-label="Mois suivant" '+(cle>=max?"disabled":"")+'>›</button></div></header>';
 
-  h+='<div class="tuiles">'+
-     '<div><span>Revenus</span><b class="num '+(B.rev?"plus":"")+'">'+eur(B.rev,{signe:true})+'</b></div>'+
-     '<div><span>Revenus moins dépenses</span><b class="num '+cls(B.rev-B.dep)+'">'+eur(B.rev-B.dep,{signe:true})+'</b></div>'+
-     '<div><span>Mis de côté sur livrets et placements</span><b class="num '+cls(B.cote)+'">'+eur(B.cote,{signe:true})+'</b></div>'+
-     '<div><span>Évolution du patrimoine</span><b class="num '+cls(B.patri)+'">'+eur(B.patri,{signe:true})+'</b></div></div>';
-
-  /* Dépenses fixes */
-  const F=etatFixes(cle);
-  h+='<section class="carte"><div class="ligne"><h2>Dépenses fixes</h2>'+(etat.fixes.length?'<button class="lien" id="bFix">Gérer</button>':'')+'</div>';
-  if(!etat.fixes.length)h+='<p class="doux petit">Abonnements, crédit, loyer, salaire : enregistre-les une fois, puis note-les chaque mois en un geste.</p><button class="b large" id="bFix">Ajouter une dépense fixe</button>';
-  else{
-    h+='<p class="petit"><b>'+F.notes+' sur '+F.total+'</b> <span class="doux">notées en '+nomM+'</span></p>';
-    if(F.aNoter.length)h+='<button class="b plein large" id="bNote">Noter '+(F.aNoter.length===1?"celle":"les "+F.aNoter.length)+' du mois ('+eur(net(F.aNoter),{signe:true})+')</button>'+
-      '<p class="doux petit" style="margin-top:-6px">'+F.aNoter.map(f=>esc(f.lib)).join(", ")+'</p>';
-    if(F.aVenir.length)h+='<p class="doux petit">À venir ce mois : '+F.aVenir.map(f=>esc(f.lib)+" le "+f.jour).join(", ")+' ('+eur(net(F.aVenir),{signe:true})+')</p>';
+  /* 1. Le plan du mois */
+  h+='<section class="carte plan"><h2>Le plan de '+nomM+(futur?' <span class="doux petit" style="font-weight:500">· à venir</span>':'')+'</h2><div>'+
+    '<button class="ligne pl" data-fil="rev"><span>Entrées du mois'+(P.autres>0.004?'<br><span class="doux petit">dont '+eur(P.autres)+' reçus en plus</span>':'')+'</span><b class="num plus">'+eur(P.entrees,{signe:true,dec:true})+'</b></button>'+
+    '<button class="ligne pl" data-fil="dep"><span>Prélèvements fixes</span><b class="num">'+eur(-P.sorties,{signe:true,dec:true})+'</b></button>'+
+    '<button class="ligne pl" id="bBud"><span>Budget du quotidien<br><span class="doux petit">courses, sorties, imprévus</span></span>'+
+      (P.budget?'<b class="num">'+eur(-P.budget,{signe:true,dec:true})+'</b>':'<b class="lienb">À fixer</b>')+'</button>'+
+    '<div class="ligne pl tot"><span style="font-weight:650">'+(P.cote>=0?"À mettre de côté":"Il manque")+'</span><b class="gros num '+(P.cote>=0?"":"moins")+'">'+eur(Math.abs(P.cote),{dec:true})+'</b></div></div>';
+  if(P.cote>0&&!futur){
+    const fait=Math.max(0,B.cote),part=Math.min(100,fait/P.cote*100);
+    h+='<div><div class="jauge"><i style="width:'+part+'%;background:var(--plus)"></i></div>'+
+       '<p class="petit" style="margin-top:6px"><b class="num">'+eur(B.cote)+'</b> <span class="doux">déjà mis de côté sur tes livrets et placements'+(fait>=P.cote?" : objectif atteint":"")+'</span></p></div>';
   }
   h+='</section>';
 
-  /* Par catégorie */
+  /* 2. Ce mois-ci */
+  if(!futur){h+='<section class="carte"><h2>'+(enCours?"Ce mois-ci":"En "+nomM)+'</h2>';
+  if(P.budget){
+    const reste=P.budget-quotidien,part=Math.min(100,quotidien/P.budget*100);
+    h+='<div><p class="doux petit">Dépensé au quotidien</p><p><b class="gros num">'+eur(quotidien)+'</b> <span class="doux">sur '+eur(P.budget)+'</span></p>'+
+       '<div class="jauge" style="margin-top:8px"><i style="width:'+part+'%;'+(reste<0?"background:var(--moins)":"")+'"></i></div>'+
+       '<p class="petit" style="margin-top:6px">'+(reste<0?'<b class="moins">Budget dépassé de '+eur(-reste)+'</b>':'<b>Reste '+eur(reste)+'</b>'+(enCours?' <span class="doux">pour '+(nbJours(cle)-j+1)+' jours</span>':''))+'</p></div>';
+  }else h+='<div class="ligne"><span>Dépensé au quotidien</span><b class="num">'+eur(quotidien)+'</b></div>';
+  h+='<p class="petit doux">Toutes dépenses comprises : '+eur(B.dep)+' · revenus reçus : '+eur(B.rev)+'</p></section>';}
+
+  /* 3. Calendrier des fixes */
+  h+='<section class="carte" style="gap:12px"><div class="ligne"><h2>Calendrier des fixes</h2><button class="lien" id="bFix">'+(etat.fixes.length?"Gérer":"Ajouter")+'</button></div>';
+  if(!P.fx.length)h+='<p class="doux petit">Abonnements, crédit, salaire, remboursements : enregistre-les une fois, ils apparaîtront ici chaque mois, à leur date.</p>';
+  else{
+    const deps=P.fx.filter(f=>f.type==="dep"),revs=P.fx.filter(f=>f.type==="rev");
+    h+='<div class="duo"><button data-fil="dep" aria-pressed="'+(filtreFx==="dep")+'"><span class="doux petit">Prélèvements · '+deps.length+'</span><b class="num">'+eur(-P.sorties,{signe:true,dec:true})+'</b></button>'+
+       '<button data-fil="rev" aria-pressed="'+(filtreFx==="rev")+'"><span class="doux petit">Entrées · '+revs.length+'</span><b class="num plus">'+eur(P.fixes,{signe:true,dec:true})+'</b>'+
+       '<span class="petit doux grp">'+groupesEntrees(revs).map(([n,v])=>esc(n)+' '+eur(v)).join('<br>')+'</span></button></div>';
+    if(F.aNoter.length)h+='<button class="b plein large" id="bNote">Valider '+(F.aNoter.length===1?"la ligne passée":"les "+F.aNoter.length+" lignes passées")+' ('+eur(net(F.aNoter),{signe:true})+')</button>'+
+      '<p class="doux petit" style="margin-top:-6px">Elles passent alors dans tes opérations et font bouger le solde du compte.</p>';
+    const notes=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
+    const liste=P.fx.filter(f=>filtreFx==="tout"||f.type===filtreFx).sort((a,b)=>a.jour-b.jour||(a.type==="rev"?-1:1)||b.m-a.m);
+    if(filtreFx!=="tout")h+='<button class="lien" data-fil="tout" style="align-self:flex-start;padding:0;min-height:30px">Tout afficher</button>';
+    h+='<div>';let marque=!enCours;
+    for(const f of liste){
+      if(!marque&&f.jour>j){marque=true;h+='<p class="auj"><span>Aujourd\'hui, '+j+(j===1?"er":"")+' '+nomM+'</span></p>'}
+      const fait=notes.has(f.id),passe=!futur&&(!enCours||f.jour<=j);
+      const etatL=fait?'<span class="ok">✓ noté</span>':passe?'<span class="alerte"></span>à valider':'à venir';
+      h+='<button class="fxl'+(fait?" fait":"")+'" data-fxr="'+f.id+'"><span class="jr'+(f.type==="rev"?" rev":"")+'">'+Math.min(f.jour,nbJours(cle))+'</span>'+
+         '<span class="g"><span class="nom">'+esc(f.lib)+'</span><span class="doux petit">'+etatL+'</span></span>'+
+         '<span class="d num '+(f.type==="rev"?"plus":"")+'">'+eur(f.type==="rev"?f.m:-f.m,{signe:true,dec:true})+'</span></button>';
+    }
+    if(!marque)h+='<p class="auj"><span>Aujourd\'hui, '+j+(j===1?"er":"")+' '+nomM+'</span></p>';
+    h+='</div>';
+  }
+  h+='</section>';
+
+  /* 4. Par catégorie */
   const cats=Object.entries(B.parCat).sort((a,b)=>b[1]-a[1]);
   if(cats.length){
     const mx=cats[0][1];
-    h+='<section class="carte" style="gap:4px"><h2 style="margin-bottom:6px">Par catégorie</h2>'+cats.map(([id,v])=>{const ca=catDe("dep",id);
+    h+='<section class="carte" style="gap:4px"><h2 style="margin-bottom:6px">Dépenses par catégorie</h2>'+cats.map(([id,v])=>{const ca=catDe("dep",id);
       return'<button class="cat" data-cat="'+esc(id)+'"><span class="ligne" style="width:100%"><span><span class="pastille" style="background:'+coul(ca)+'"></span>'+esc(ca.nom)+'</span>'+
       '<span class="num"><span class="doux petit">'+FP.format(v/B.dep*100)+' %</span> '+eur(v)+'</span></span><span class="barre" style="width:100%"><i style="width:'+(v/mx*100)+'%;background:'+coul(ca)+'"></i></span></button>'}).join("")+'</section>';
   }
 
-  /* Opérations du mois */
+  /* 5. Opérations du mois */
   h+='<section class="carte" style="gap:0"><div class="ligne"><h2>Opérations</h2><button class="lien" id="bAjOp">Ajouter</button></div>';
   if(!B.ops.length)h+='<p class="doux petit" style="padding:8px 0">Aucune opération en '+nomM+'. Touche + pour noter une dépense ou un revenu.</p>';
   else{
@@ -812,11 +878,33 @@ function rendDep(app){
   $("#mP").onclick=()=>{moisVu=decal(cle,-1);rendu()};
   $("#mS").onclick=()=>{moisVu=decal(cle,1);rendu()};
   $("#bBud").onclick=budget;
-  app.querySelectorAll("#bFix").forEach(b=>b.onclick=()=>etat.fixes.length?gereFixes():formFixe(null));
+  $("#bFix").onclick=()=>etat.fixes.length?gereFixes():formFixe(null);
   const bn=$("#bNote");if(bn)bn.onclick=()=>noteFixes(cle,F.aNoter);
   $("#bAjOp").onclick=()=>formOp(null);
+  app.querySelectorAll("[data-fil]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.fil;filtreFx=filtreFx===v?"tout":v;rendu();
+    const c=$(".duo");if(c&&v!=="tout")c.scrollIntoView({block:"start",behavior:"smooth"});
+  });
+  app.querySelectorAll("[data-fxr]").forEach(b=>b.onclick=()=>ficheFixe(etat.fixes.find(f=>f.id===b.dataset.fxr),cle));
   app.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>formOp(etat.ev.find(e=>e.id===b.dataset.op)));
   app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>voirCat(b.dataset.cat,cle));
+}
+
+/* Fiche d'une ligne du calendrier : la noter pour ce mois, voir la ligne notée, ou modifier la dépense fixe. */
+function ficheFixe(fx,cle){
+  const ca=catDe(fx.type,fx.cat),cp=etat.comptes.find(x=>x.id===fx.c);
+  const e=etat.ev.find(x=>x.fixe===fx.id&&x.d.startsWith(cle));
+  const jour=Math.min(fx.jour,nbJours(cle)),date=cle+"-"+String(jour).padStart(2,"0"),futur=date>auj();
+  feuille('<h2>'+esc(fx.lib)+'</h2><p class="doux" style="margin-top:-8px">'+(fx.type==="rev"?"Entrée":"Prélèvement")+' le '+jour+(jour===1?"er":"")+' de chaque mois'+periodeFixe(fx)+'</p>'+
+    '<div class="stats"><div><span>Montant</span><b class="num '+(fx.type==="rev"?"plus":"")+'">'+eur(fx.type==="rev"?fx.m:-fx.m,{signe:true,dec:true})+'</b></div><div><span>Catégorie</span><b>'+esc(ca.nom)+'</b></div><div><span>Compte</span><b>'+(cp?esc(cp.nom):"aucun")+'</b></div></div>'+
+    (e?'<p>✓ Noté le '+fd(e.d,true)+' pour '+eur(e.m,{dec:true})+'.</p><button class="b large" id="ffVoir">Voir ou corriger la ligne notée</button>'
+      :futur?'<p class="doux">Pas encore passé ce mois-ci.</p>':'<button class="b plein large" id="ffNote">Noter pour '+libMois(cle)+'</button>')+
+    '<button class="b large" id="ffMod">Modifier la dépense fixe</button><button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>{
+      const bn=f.querySelector("#ffNote");if(bn)bn.onclick=()=>{ferme();noteFixes(cle,[fx])};
+      const bv=f.querySelector("#ffVoir");if(bv)bv.onclick=()=>{ferme();setTimeout(()=>formOp(e),120)};
+      f.querySelector("#ffMod").onclick=()=>{ferme();setTimeout(()=>formFixe(fx),120)};
+    });
 }
 
 function ligneOp(e){
@@ -931,13 +1019,13 @@ function formFixe(fx){
 }
 
 function budget(){
-  feuille('<h2>Budget mensuel</h2><p class="doux petit" style="margin-top:-8px">Le total que tu veux dépenser au plus chaque mois, dépenses fixes comprises.</p>'+
-    '<div class="champ"><label for="bM">Montant</label><input id="bM" class="montant num" inputmode="decimal" placeholder="0" value="'+(etat.opt.budget?valTxt(etat.opt.budget):"")+'"></div>'+
-    '<button class="b plein large" id="bOk">Enregistrer</button>'+(etat.opt.budget?'<button class="b large" id="bSup">Retirer le budget</button>':'')+'<button class="b large" data-ferme>Annuler</button>',
+  feuille('<h2>Budget du quotidien</h2><p class="doux petit" style="margin-top:-8px">Ce que tu veux dépenser au plus chaque mois en courses, sorties, essence, imprévus. Sans les prélèvements fixes, qui sont déjà comptés à part.</p>'+
+    '<div class="champ"><label for="bM">Montant par mois</label><input id="bM" class="montant num" inputmode="decimal" placeholder="0" value="'+(etat.opt.quotidien?valTxt(etat.opt.quotidien):"")+'"></div>'+
+    '<button class="b plein large" id="bOk">Enregistrer</button>'+(etat.opt.quotidien?'<button class="b large" id="bSup">Retirer le budget</button>':'')+'<button class="b large" data-ferme>Annuler</button>',
     (f,ferme)=>{
       setTimeout(()=>f.querySelector("#bM").focus(),300);
-      f.querySelector("#bOk").onclick=()=>{const m=num(f.querySelector("#bM").value);if(isNaN(m)||m<=0){toast("Saisis un montant");return}etat.opt.budget=m;sauve();ferme();rendu()};
-      const bs=f.querySelector("#bSup");if(bs)bs.onclick=()=>{etat.opt.budget=null;sauve();ferme();rendu()};
+      f.querySelector("#bOk").onclick=()=>{const m=num(f.querySelector("#bM").value);if(isNaN(m)||m<=0){toast("Saisis un montant");return}etat.opt.quotidien=m;sauve();ferme();rendu()};
+      const bs=f.querySelector("#bSup");if(bs)bs.onclick=()=>{etat.opt.quotidien=null;sauve();ferme();rendu()};
     });
 }
 
