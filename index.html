@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Patrimoine">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1014" media="(prefers-color-scheme: dark)">
+<title>Mon patrimoine</title>
+<style>
+:root{--bg:#f6f5f1;--carte:#fff;--creux:#efeee9;--ink:#15171c;--doux:#6b6f78;--trait:#e7e5df;--acc:#2f3f9e;--acc-doux:#e8eaf7;--sur:#fff;
+--plus:#1b7f52;--moins:#c2413a;--c1:#3346b0;--c2:#2a8c82;--c3:#d4961c;--c4:#a3a9b4;--c5:#a25ca8;--ombre:0 1px 2px rgba(20,22,28,.05),0 6px 20px rgba(20,22,28,.05);
+--texte:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1014;--carte:#171a20;--creux:#1e2128;--ink:#eef0f4;--doux:#8e94a1;--trait:#262a32;--acc:#93a2ff;--acc-doux:#1f2541;--sur:#0e1014;
+--plus:#43c48a;--moins:#ff7b70;--c1:#7f8eff;--c2:#4fc2b5;--c3:#f0b94c;--c4:#6f7684;--c5:#cc8ed3;--ombre:none}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.45 var(--texte);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{font:17px var(--texte);color:var(--ink);background:var(--creux);border:0;border-radius:12px;padding:13px 14px;width:100%}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.col{max-width:560px;margin:0 auto;padding:14px 18px calc(110px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.doux{color:var(--doux)}
+.petit{font-size:.85rem}
+.num{font-variant-numeric:tabular-nums}
+.plus{color:var(--plus)}
+.moins{color:var(--moins)}
+.carte{background:var(--carte);border-radius:20px;padding:18px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:14px}
+.carte h2{font-size:1.02rem;font-weight:650;letter-spacing:-.01em}
+.ligne{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.b{min-height:48px;padding:12px 16px;border-radius:14px;background:var(--creux);font-weight:600;font-size:1rem;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.b:active{opacity:.7}
+.b.plein{background:var(--acc);color:var(--sur)}
+.b.rouge{color:var(--moins)}
+.b.large{width:100%}
+.lien{color:var(--acc);font-weight:600;min-height:44px;padding:10px 4px}
+.ico{width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--doux)}
+.ico:active{background:var(--creux)}
+.ico svg{width:22px;height:22px}
+
+/* En-tête et total */
+.tete{display:flex;align-items:center;justify-content:space-between;padding-top:6px}
+.tete .titre{font-weight:650;font-size:1.05rem}
+.hero{display:flex;flex-direction:column;gap:6px;padding:6px 2px 0}
+.total{font-size:2.7rem;font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.evol{font-weight:600;font-size:1rem}
+.evol .doux{font-weight:500}
+.seg{display:flex;background:var(--creux);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;min-height:36px;border-radius:9px;font-size:.88rem;font-weight:600;color:var(--doux)}
+.seg button[aria-pressed="true"]{background:var(--carte);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.graphe{position:relative;height:160px;margin:6px -4px 0;touch-action:pan-y}
+.graphe svg{display:block;width:100%;height:100%;overflow:visible}
+.axe{display:flex;justify-content:space-between;font-size:.78rem;color:var(--doux);margin-top:-2px}
+.decomp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.decomp>div{background:var(--carte);border-radius:16px;padding:12px 14px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:2px}
+.decomp span{font-size:.8rem;color:var(--doux);line-height:1.25}
+.decomp b{font-size:1.08rem}
+
+/* Bandeaux */
+.info{background:var(--acc-doux);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:.92rem}
+.info .b{min-height:40px;padding:8px 14px;background:var(--carte);flex:none}
+
+/* Gains depuis l'ouverture */
+.gros{font-size:1.7rem;font-weight:700;letter-spacing:-.02em}
+
+/* Répartition */
+.barre{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;background:var(--creux)}
+.barre i{display:block;height:100%}
+.leg{display:flex;flex-direction:column;gap:9px}
+.leg .ligne{font-size:.95rem}
+.pastille{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:9px;flex:none}
+
+/* Comptes */
+.groupe{display:flex;flex-direction:column}
+.groupe+.groupe{margin-top:6px}
+.groupe h3{font-size:.8rem;font-weight:600;color:var(--doux);text-transform:none;display:flex;justify-content:space-between;padding:4px 0 6px;border-bottom:1px solid var(--trait)}
+.compte{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;text-align:left;width:100%;border-bottom:1px solid var(--trait)}
+.compte:last-child{border-bottom:0}
+.compte:active{opacity:.6}
+.compte .g{display:flex;flex-direction:column;gap:1px}
+.compte .nom{font-weight:600;line-height:1.25}
+.compte .d{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:none;text-align:right}
+.compte .val{font-weight:650}
+.vide{color:var(--acc);font-weight:600}
+.alerte{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c3);margin-right:6px;vertical-align:1px}
+
+/* Bouton principal flottant */
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:5;
+background:var(--ink);color:var(--bg);border-radius:999px;padding:0 24px;min-height:54px;font-weight:650;font-size:1rem;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.fab:active{transform:translateX(-50%) scale(.97)}
+.fab svg{width:20px;height:20px}
+
+/* Feuilles */
+.voile{position:fixed;inset:0;background:rgba(10,12,16,.38);z-index:20;opacity:0;transition:opacity .2s}
+.voile.ouvert{opacity:1}
+.feuille{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:22px 22px 0 0;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding:10px 18px calc(22px + env(safe-area-inset-bottom))}
+.feuille.ouvert{transform:none}
+.feuille .int{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.poignee{width:38px;height:5px;border-radius:3px;background:var(--trait);margin:0 auto 4px}
+.feuille h2{font-size:1.3rem;font-weight:700;letter-spacing:-.02em}
+.champ{display:flex;flex-direction:column;gap:6px}
+.champ label,.champ .lab{font-size:.85rem;font-weight:600;color:var(--doux)}
+.champ .aide{font-size:.82rem;color:var(--doux)}
+.montant{font-size:2rem;font-weight:700;padding:12px 14px;letter-spacing:-.02em}
+.apercu{font-size:.92rem;min-height:1.4em}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix button{min-height:40px;padding:8px 14px;border-radius:999px;background:var(--creux);font-weight:600;font-size:.92rem}
+.choix button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.liste{display:flex;flex-direction:column;background:var(--carte);border-radius:16px;box-shadow:var(--ombre);padding:0 16px}
+.liste>*{border-bottom:1px solid var(--trait)}
+.liste>*:last-child{border-bottom:0}
+.hist{display:flex;justify-content:space-between;gap:10px;padding:11px 0;width:100%;text-align:left;font-size:.95rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:var(--carte);border-radius:14px;padding:10px 12px;box-shadow:var(--ombre);display:flex;flex-direction:column}
+.stats span{font-size:.76rem;color:var(--doux)}
+.stats b{font-size:.98rem}
+.boutons{display:flex;gap:10px}
+.boutons .b{flex:1}
+textarea{font:13px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--creux);border:0;border-radius:12px;padding:12px;width:100%;min-height:120px}
+
+/* Accueil */
+.acc-c{display:flex;align-items:center;gap:12px;padding:10px 0}
+.acc-c input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+.acc-c input[type=text]{padding:10px 12px;font-size:16px}
+.acc-c .t{font-size:.75rem;color:var(--doux);margin-top:3px}
+
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:30;
+background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:.92rem;font-weight:600;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.vu{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.feuille,.voile,.toast{transition:none}}
+</style>
+</head>
+<body>
+<main class="col" id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* Mon patrimoine : suivi simple des comptes, des gains et des pertes.
+   Aucune donnée dans ce fichier : tout est saisi dans l'app et gardé dans le localStorage de l'appareil. */
+
+const CLE="mon-patrimoine";
+const TYPES={
+  bourse:{nom:"Bourse",long:"Plan d'Épargne en Actions ou compte-titres",marche:true,coul:"--c1"},
+  av:{nom:"Assurance vie",long:"Assurance vie",marche:true,coul:"--c2"},
+  livret:{nom:"Livrets",long:"Livret d'épargne",marche:false,interets:true,coul:"--c3"},
+  courant:{nom:"Comptes courants",long:"Compte courant",marche:false,coul:"--c4"},
+  autre:{nom:"Autres placements",long:"Autre placement",marche:true,coul:"--c5"}
+};
+const ORDRE=["bourse","av","livret","courant","autre"];
+const DEFAUT=[
+  {nom:"Plan d'Épargne en Actions",type:"bourse"},
+  {nom:"Assurance vie",type:"av"},
+  {nom:"Assurance vie (2)",type:"av"},
+  {nom:"Livret d'Épargne Populaire",type:"livret"},
+  {nom:"Livret A",type:"livret"},
+  {nom:"Livret de Développement Durable et Solidaire",type:"livret"},
+  {nom:"Compte courant",type:"courant"}
+];
+const PER=[["1m","1 mois",30],["3m","3 mois",91],["1a","1 an",365],["tout","Tout",0]];
+const GENRES={ouv:"Solde de départ",val:"Nouvelle valeur",vers:"Versement",ret:"Retrait",int:"Intérêts"};
+
+/* ---------- Données ---------- */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const tri=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0);
+function vierge(){return{v:1,comptes:[],ev:[],opt:{masque:false,per:"tout",sauve:0,fermes:false},maj:0}}
+function valide(e){return !!e&&Array.isArray(e.comptes)&&Array.isArray(e.ev)}
+function complete(e){const b=vierge();e.opt=Object.assign(b.opt,e.opt||{});e.v=1;e.ev.sort(tri);return e}
+function charger(){
+  let t=null;
+  try{t=localStorage.getItem(CLE);if(t){const e=JSON.parse(t);if(valide(e))return complete(e)}}catch(_){}
+  /* Données présentes mais illisibles : on en garde une copie avant de repartir de zéro. */
+  if(t)try{localStorage.setItem(CLE+"-secours-"+Date.now(),t)}catch(_){}
+  return vierge();
+}
+let etat=charger();
+function sauve(){
+  etat.maj=Date.now();
+  try{localStorage.setItem(CLE,JSON.stringify(etat))}catch(_){toast("Impossible d'enregistrer sur cet appareil")}
+}
+function ajouteEv(e){e.id=uid();e.t=Date.now();etat.ev.push(e);etat.ev.sort(tri);sauve()}
+const T=c=>TYPES[c.type]||TYPES.autre;
+
+/* ---------- Dates et montants ---------- */
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const auj=()=>iso(new Date());
+const versDate=s=>{const[a,m,j]=s.split("-").map(Number);return new Date(a,m-1,j)};
+const MOIS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const MOISL=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function fd(s,annee){
+  const d=versDate(s),j=d.getDate()===1?"1er":d.getDate();
+  const t=j+" "+MOIS[d.getMonth()];
+  return annee===true||(annee!==false&&d.getFullYear()!==new Date().getFullYear())?t+" "+d.getFullYear():t;
+}
+function ilya(s){
+  const n=Math.round((versDate(auj())-versDate(s))/864e5);
+  if(n<=0)return"aujourd'hui";if(n===1)return"hier";if(n<31)return"il y a "+n+" jours";
+  const m=Math.round(n/30.4);if(m<12)return"il y a "+m+" mois";
+  const a=Math.round(n/365);return"il y a "+a+" an"+(a>1?"s":"");
+}
+const joursDepuis=s=>Math.round((versDate(auj())-versDate(s))/864e5);
+const F0=new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0});
+const F2=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const FP=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1});
+/* eur(n, {signe, dec}) : dec=true force les centimes ; sinon centimes seulement sous 1 000 €. */
+function eur(n,o={}){
+  if(n==null||isNaN(n))return"–";
+  const s=o.signe?(n>0.004?"+":n<-0.004?"−":""):(n<-0.004?"−":"");
+  if(etat.opt.masque)return s+"•••• €";
+  const a=Math.abs(n),f=(o.dec||a<1000)?F2:F0;
+  return s+f.format(a)+" €";
+}
+function pct(x){if(x==null||!isFinite(x))return"";return(x>0.0004?"+":x<-0.0004?"−":"")+FP.format(Math.abs(x*100))+" %"}
+const cls=n=>n>0.004?"plus":n<-0.004?"moins":"doux";
+function num(s){
+  s=String(s||"").replace(/[\s  €]/g,"").replace(",",".");
+  if(!s)return NaN;const n=Number(s);return isFinite(n)?Math.round(n*100)/100:NaN;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Calculs ----------
+   val  : valeur du compte
+   flux : argent entré moins argent sorti (le solde de départ compte comme entrée)
+   perf : val - flux = gains et pertes depuis le début du suivi (sert à la période)
+   ver  : total versé depuis l'ouverture (saisi au départ pour les placements) ; gain = val - ver */
+function calc(c,jusqua){
+  const t=T(c);let val=0,flux=0,ver=0,verOk=true,inter=0,der=null,n=0,ouv=null;
+  for(const e of etat.ev){
+    if(e.c!==c.id||(jusqua&&e.d>jusqua))continue;
+    n++;der=e.d;
+    if(e.k==="ouv"){val=e.m;flux=e.m;ouv=e;
+      if(t.marche){if(e.v==null){verOk=false;ver=0}else{verOk=true;ver=e.v}}else ver=e.m;}
+    else if(e.k==="val"){if(!t.marche){flux+=e.m-val;ver+=e.m-val}val=e.m}
+    else if(e.k==="vers"){val+=e.m;flux+=e.m;ver+=e.m}
+    else if(e.k==="ret"){val-=e.m;flux-=e.m;ver-=e.m}
+    else if(e.k==="int"){val+=e.m;inter+=e.m}
+  }
+  let gain=null;
+  if(t.marche)gain=verOk&&n?val-ver:null;
+  else if(t.interets)gain=n?val-ver:null;
+  return{val,perf:val-flux,ver:t.marche&&!verOk?null:ver,gain,der,n,ouv,inter};
+}
+function serie(liste){
+  const cs=liste||etat.comptes,ids=new Set(cs.map(c=>c.id));
+  const dates=[...new Set(etat.ev.filter(e=>ids.has(e.c)).map(e=>e.d))].sort();
+  return dates.map(d=>{let t=0,p=0;for(const c of cs){const r=calc(c,d);t+=r.val;p+=r.perf}return{d,t,p}});
+}
+function periode(s,cle){
+  if(!s.length)return null;
+  const P=PER.find(p=>p[0]===cle)||PER[3],fin=auj();
+  let deb;
+  if(P[2]){const d=versDate(fin);d.setDate(d.getDate()-P[2]);deb=iso(d)}else deb=s[0].d;
+  let avant=null;for(const x of s)if(x.d<=deb)avant=x;
+  let depuis=false;
+  if(!avant){avant=s[0];deb=s[0].d;depuis=true}
+  const pts=[{d:deb,t:avant.t,p:avant.p},...s.filter(x=>x.d>deb)];
+  const der=s[s.length-1];
+  if(der.d<fin)pts.push({d:fin,t:der.t,p:der.p,fictif:true});
+  return{deb,fin,pts,dT:der.t-avant.t,dP:der.p-avant.p,base:avant.t,depuis,P};
+}
+
+/* ---------- Petits outils d'interface ---------- */
+const $=s=>document.querySelector(s);
+let tt;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("vu");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("vu"),2300)}
+const ICO={
+  oeil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  oeilx:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  reglages:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+};
+
+/* Feuille du bas. Renvoie la fonction de fermeture. */
+let pile=[];
+function feuille(html,apres){
+  const v=document.createElement("div");v.className="voile";
+  const f=document.createElement("div");f.className="feuille";f.setAttribute("role","dialog");f.setAttribute("aria-modal","true");
+  f.innerHTML='<div class="int"><div class="poignee"></div>'+html+'</div>';
+  document.body.append(v,f);
+  requestAnimationFrame(()=>{v.classList.add("ouvert");f.classList.add("ouvert")});
+  const ferme=()=>{v.classList.remove("ouvert");f.classList.remove("ouvert");pile=pile.filter(x=>x!==ferme);setTimeout(()=>{v.remove();f.remove()},260)};
+  v.onclick=ferme;
+  f.querySelectorAll("[data-ferme]").forEach(b=>b.onclick=ferme);
+  pile.push(ferme);
+  if(apres)apres(f,ferme);
+  return ferme;
+}
+function demande(texte,ok,fn,danger){
+  feuille('<h2>'+esc(texte)+'</h2><div class="boutons"><button class="b" data-ferme>Annuler</button><button class="b '+(danger?"rouge":"plein")+'" id="dOk">'+esc(ok)+'</button></div>',
+    (f,ferme)=>{f.querySelector("#dOk").onclick=()=>{ferme();fn()}});
+}
+
+/* ---------- Écran principal ---------- */
+function rendu(){
+  const app=$("#app");
+  if(!etat.comptes.length){accueil(app);return}
+  const R={};for(const c of etat.comptes)R[c.id]=calc(c);
+  const actifs=etat.comptes.filter(c=>!c.ferme);
+  const total=etat.comptes.reduce((s,c)=>s+R[c.id].val,0);
+  const s=serie(),per=periode(s,etat.opt.per);
+  const aRemplir=actifs.filter(c=>!R[c.id].n);
+  const d=new Date();
+  let h='';
+
+  h+='<header class="tete"><div><p class="titre">Mon patrimoine</p><p class="doux petit">'+d.getDate()+(d.getDate()===1?"er":"")+' '+MOISL[d.getMonth()]+' '+d.getFullYear()+'</p></div>'+
+     '<div><button class="ico" id="bMasque" aria-label="'+(etat.opt.masque?"Afficher les montants":"Masquer les montants")+'">'+(etat.opt.masque?ICO.oeilx:ICO.oeil)+'</button>'+
+     '<button class="ico" id="bReg" aria-label="Réglages">'+ICO.reglages+'</button></div></header>';
+
+  h+='<section class="hero">';
+  h+='<p class="total num" id="hTotal">'+eur(total)+'</p>';
+  if(per&&s.length>1||per&&per.P[2]&&!per.depuis){
+    const lib=per.depuis||!per.P[2]?"depuis le "+fd(per.deb):"sur "+per.P[1];
+    h+='<p class="evol num '+cls(per.dT)+'" id="hEvol">'+eur(per.dT,{signe:true})+' · '+pct(per.base?per.dT/Math.abs(per.base):null)+' <span class="doux">'+lib+'</span></p>';
+  }else if(per){
+    h+='<p class="evol doux" id="hEvol">Premier relevé le '+fd(per.deb,true)+'</p>';
+  }else{
+    h+='<p class="evol doux" id="hEvol">Saisis le solde de tes comptes pour commencer</p>';
+  }
+  if(per){
+    h+='<div class="seg" role="group" aria-label="Période">'+PER.map(p=>'<button data-per="'+p[0]+'" aria-pressed="'+(p[0]===(etat.opt.per||"tout"))+'">'+p[1]+'</button>').join("")+'</div>';
+    h+='<div class="graphe" id="g" aria-label="Courbe du patrimoine"></div><div class="axe"><span>'+fd(per.deb)+'</span><span>aujourd\'hui</span></div>';
+    if(s.length>1)h+='<div class="decomp"><div><span>dont gains et pertes des placements</span><b class="num '+cls(per.dP)+'">'+eur(per.dP,{signe:true})+'</b></div>'+
+      '<div><span>dont argent ajouté ou retiré</span><b class="num">'+eur(per.dT-per.dP,{signe:true})+'</b></div></div>';
+    else h+='<p class="doux petit">La courbe se dessine au fil de tes mises à jour.</p>';
+  }
+  h+='</section>';
+
+  if(aRemplir.length)h+='<div class="info"><span>'+(aRemplir.length===1?"Un compte attend son solde de départ.":aRemplir.length+" comptes attendent leur solde de départ.")+' Touche un compte pour le saisir.</span></div>';
+  if(etat.ev.length&&(!etat.opt.sauve||Date.now()-etat.opt.sauve>30*864e5))
+    h+='<div class="info"><span>'+(etat.opt.sauve?"Dernière sauvegarde "+ilya(iso(new Date(etat.opt.sauve)))+".":"Aucune sauvegarde de tes données pour l'instant.")+'</span><button class="b" id="bSauve">Exporter</button></div>';
+
+  /* Gains et pertes depuis l'ouverture */
+  const plac=actifs.filter(c=>T(c).marche&&R[c.id].n);
+  const avecGain=plac.filter(c=>R[c.id].gain!=null);
+  const inter=actifs.filter(c=>T(c).interets).reduce((a,c)=>a+(R[c.id].gain||0),0);
+  if(plac.length){
+    const g=avecGain.reduce((a,c)=>a+R[c.id].gain,0),v=avecGain.reduce((a,c)=>a+R[c.id].ver,0);
+    const manque=plac.filter(c=>R[c.id].ver==null);
+    h+='<section class="carte"><h2>Gains et pertes des placements</h2>'+
+       (avecGain.length?'<div><p class="gros num '+cls(g)+'">'+eur(g,{signe:true})+' <span style="font-size:1rem;font-weight:600">'+pct(v?g/v:null)+'</span></p>'+
+       '<p class="doux petit">depuis l\'ouverture, sur '+eur(v)+' versés</p></div>':'<p class="doux">Saisis le total versé de tes placements pour voir leur gain ou leur perte.</p>')+
+       (inter>0.004?'<p class="petit">Intérêts des livrets : <b class="plus num">'+eur(inter,{signe:true})+'</b></p>':'')+
+       (manque.length&&avecGain.length?'<p class="petit doux"><span class="alerte"></span>Total versé à saisir pour '+manque.map(c=>esc(c.nom)).join(", ")+' (touche le compte, puis la ligne « Solde de départ »).</p>':'')+
+       '</section>';
+  }
+
+  /* Répartition par type */
+  const parType=ORDRE.map(k=>({k,v:actifs.filter(c=>c.type===k).reduce((a,c)=>a+Math.max(0,R[c.id].val),0)})).filter(x=>x.v>0);
+  const sommeP=parType.reduce((a,x)=>a+x.v,0);
+  if(sommeP>0){
+    h+='<section class="carte"><h2>Répartition</h2><div class="barre">'+parType.map(x=>'<i style="width:'+(x.v/sommeP*100)+'%;background:var('+TYPES[x.k].coul+')"></i>').join("")+'</div>'+
+       '<div class="leg">'+parType.map(x=>'<div class="ligne"><span><span class="pastille" style="background:var('+TYPES[x.k].coul+')"></span>'+TYPES[x.k].nom+'</span><span class="num"><span class="doux">'+FP.format(x.v/sommeP*100)+' %</span> '+eur(x.v)+'</span></div>').join("")+'</div></section>';
+  }
+
+  /* Comptes */
+  h+='<section class="carte"><div class="ligne"><h2>Mes comptes</h2><button class="lien" id="bAjout">Ajouter</button></div>';
+  for(const k of ORDRE){
+    const cs=actifs.filter(c=>c.type===k);if(!cs.length)continue;
+    const st=cs.reduce((a,c)=>a+R[c.id].val,0);
+    h+='<div class="groupe"><h3><span>'+TYPES[k].nom+'</span><span class="num">'+(cs.some(c=>R[c.id].n)?eur(st):"")+'</span></h3>'+cs.map(c=>ligneCompte(c,R[c.id])).join("")+'</div>';
+  }
+  const fermes=etat.comptes.filter(c=>c.ferme);
+  if(fermes.length){
+    h+='<button class="lien" id="bFermes" style="align-self:flex-start">'+(etat.opt.fermes?"Masquer":"Voir")+' les comptes fermés ('+fermes.length+')</button>';
+    if(etat.opt.fermes)h+='<div class="groupe">'+fermes.map(c=>ligneCompte(c,R[c.id])).join("")+'</div>';
+  }
+  h+='</section>';
+  h+='<p class="doux petit" style="text-align:center;padding:4px 10px">Tes chiffres restent sur cet appareil. Rien n\'est envoyé.</p>';
+  h+='<button class="fab" id="bMaj">'+ICO.plus+'Mettre à jour</button>';
+  app.innerHTML=h;
+
+  $("#bMasque").onclick=()=>{etat.opt.masque=!etat.opt.masque;sauve();rendu()};
+  $("#bReg").onclick=reglages;
+  $("#bAjout").onclick=()=>editeCompte(null);
+  $("#bMaj").onclick=choixCompte;
+  const bs=$("#bSauve");if(bs)bs.onclick=exporter;
+  const bf=$("#bFermes");if(bf)bf.onclick=()=>{etat.opt.fermes=!etat.opt.fermes;sauve();rendu()};
+  app.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{etat.opt.per=b.dataset.per;sauve();rendu()});
+  app.querySelectorAll("[data-compte]").forEach(b=>b.onclick=()=>{
+    const c=etat.comptes.find(x=>x.id===b.dataset.compte);
+    if(!calc(c).n)depart(c);else detail(c);
+  });
+  if(per){
+    const hT=$("#hTotal"),hE=$("#hEvol"),t0=hT.textContent,e0=hE.innerHTML,c0=hE.className;
+    graphe($("#g"),per.pts,{survol:p=>{
+      if(!p){hT.textContent=t0;hE.innerHTML=e0;hE.className=c0;return}
+      hT.textContent=eur(p.t);hE.className="evol doux";hE.textContent=p.fictif?"aujourd'hui":"au "+fd(p.d,true);
+    }});
+  }
+}
+
+function ligneCompte(c,r){
+  const t=T(c);
+  let sous,droite;
+  if(!r.n){sous='<span class="vide">Saisir le solde</span>';droite='';}
+  else{
+    const vieux=t.marche&&joursDepuis(r.der)>45;
+    sous='<span class="doux petit">'+(vieux?'<span class="alerte"></span>':'')+(t.marche?"valeur du ":"au ")+fd(r.der)+'</span>';
+    let g='';
+    if(t.marche&&r.gain!=null)g='<span class="petit num '+cls(r.gain)+'">'+eur(r.gain,{signe:true})+(r.ver?' · '+pct(r.gain/r.ver):'')+'</span>';
+    else if(t.marche)g='<span class="petit doux">versé à saisir</span>';
+    else if(t.interets&&r.gain>0.004)g='<span class="petit num plus">'+eur(r.gain,{signe:true})+' d\'intérêts</span>';
+    droite='<span class="val num">'+eur(r.val)+'</span>'+g;
+  }
+  return'<button class="compte" data-compte="'+c.id+'"><span class="g"><span class="nom">'+esc(c.nom)+'</span>'+sous+'</span><span class="d">'+droite+'</span></button>';
+}
+
+/* Courbe en SVG, avec lecture au doigt. */
+let gid=0;
+function graphe(box,pts,o={}){
+  const W=box.clientWidth||320,H=box.clientHeight||160,px=4,py=10;
+  const x0=versDate(pts[0].d).getTime(),x1=versDate(pts[pts.length-1].d).getTime();
+  let mn=Math.min(...pts.map(p=>p.t)),mx=Math.max(...pts.map(p=>p.t));
+  if(mx-mn<1){mx+=Math.max(1,Math.abs(mx)*.02);mn-=Math.max(1,Math.abs(mn)*.02)}
+  const m=(mx-mn)*.12;mn-=m;mx+=m;
+  const X=p=>x1===x0?(pts.length===1?W/2:px):px+(versDate(p.d).getTime()-x0)/(x1-x0)*(W-2*px);
+  const Y=v=>py+(mx-v)/(mx-mn)*(H-2*py);
+  let xy=pts.map(p=>[X(p),Y(p.t)]);
+  if(pts.length===1||x1===x0)xy=[[px,Y(pts[pts.length-1].t)],[W-px,Y(pts[pts.length-1].t)]];
+  const ligne="M"+xy.map(a=>a[0].toFixed(1)+" "+a[1].toFixed(1)).join(" L");
+  const aire=ligne+" L"+xy[xy.length-1][0].toFixed(1)+" "+H+" L"+xy[0][0].toFixed(1)+" "+H+" Z";
+  const id="gr"+(++gid),base=Y(pts[0].t);
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" style="stop-color:var(--acc);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>'+
+    '<line x1="0" x2="'+W+'" y1="'+base.toFixed(1)+'" y2="'+base.toFixed(1)+'" style="stroke:var(--trait)" stroke-width="1" stroke-dasharray="3 4"/>'+
+    '<path d="'+aire+'" fill="url(#'+id+')"/><path d="'+ligne+'" fill="none" style="stroke:var(--acc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<circle cx="'+xy[xy.length-1][0].toFixed(1)+'" cy="'+xy[xy.length-1][1].toFixed(1)+'" r="3.5" style="fill:var(--acc)"/>'+
+    '<g id="cur'+id+'" style="display:none"><line y1="0" y2="'+H+'" style="stroke:var(--doux)" stroke-width="1"/><circle r="5" style="fill:var(--carte);stroke:var(--acc)" stroke-width="2.2"/></g></svg>';
+  if(!o.survol||pts.length<2)return;
+  const cur=box.querySelector("#cur"+id),l=cur.querySelector("line"),ci=cur.querySelector("circle");
+  const montre=ev=>{
+    const r=box.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;
+    let k=0;for(let i=1;i<xy.length;i++)if(Math.abs(xy[i][0]-x)<Math.abs(xy[k][0]-x))k=i;
+    cur.style.display="";l.setAttribute("x1",xy[k][0]);l.setAttribute("x2",xy[k][0]);ci.setAttribute("cx",xy[k][0]);ci.setAttribute("cy",xy[k][1]);
+    o.survol(pts[k]);
+  };
+  const cache=()=>{cur.style.display="none";o.survol(null)};
+  box.onpointerdown=montre;box.onpointermove=e=>{if(e.pointerType==="mouse"||e.buttons||e.pressure)montre(e)};
+  box.onpointerup=cache;box.onpointercancel=cache;box.onpointerleave=cache;
+}
+
+/* ---------- Accueil (premier lancement) ---------- */
+function accueil(app){
+  let lignes=DEFAUT.map((d,i)=>({...d,ok:true,i}));
+  const dessine=()=>{
+    app.innerHTML='<header class="tete"><p class="titre">Mon patrimoine</p></header>'+
+    '<section class="hero"><h1 style="font-size:1.9rem;letter-spacing:-.03em">Tous tes comptes, d\'un coup d\'œil.</h1>'+
+    '<p class="doux">Choisis tes comptes et donne-leur le nom que tu veux, par exemple avec le nom de la banque. Tu saisiras ensuite leur solde d\'aujourd\'hui.</p></section>'+
+    '<section class="carte" style="gap:0">'+lignes.map((l,i)=>
+      '<div class="acc-c"><input type="checkbox" data-i="'+i+'" '+(l.ok?"checked":"")+' aria-label="Garder ce compte"><div style="flex:1"><input type="text" data-n="'+i+'" value="'+esc(l.nom)+'" aria-label="Nom du compte"><p class="t">'+TYPES[l.type].long+'</p></div></div>').join("")+
+    '<div class="choix" style="padding-top:12px"><span class="doux petit" style="width:100%">Ajouter un autre compte :</span>'+ORDRE.map(k=>'<button data-ajt="'+k+'">'+TYPES[k].long+'</button>').join("")+'</div></section>'+
+    '<button class="b plein large" id="bGo">Créer mes comptes</button>'+
+    '<button class="lien" id="bImp" style="align-self:center">J\'ai une sauvegarde : importer</button>';
+    app.querySelectorAll("[data-i]").forEach(x=>x.onchange=()=>{lignes[x.dataset.i].ok=x.checked});
+    app.querySelectorAll("[data-n]").forEach(x=>x.oninput=()=>{lignes[x.dataset.n].nom=x.value});
+    app.querySelectorAll("[data-ajt]").forEach(b=>b.onclick=()=>{
+      const k=b.dataset.ajt,n=lignes.filter(l=>l.type===k).length;
+      lignes.push({nom:TYPES[k].long+(n?" ("+(n+1)+")":""),type:k,ok:true});dessine();
+      const ins=app.querySelectorAll("[data-n]");ins[ins.length-1].focus();ins[ins.length-1].select();
+    });
+    $("#bGo").onclick=()=>{
+      const ch=lignes.filter(l=>l.ok&&l.nom.trim());
+      if(!ch.length){toast("Garde au moins un compte");return}
+      etat.comptes=ch.map(l=>({id:uid(),nom:l.nom.trim(),type:l.type,cree:auj()}));
+      sauve();rendu();window.scrollTo(0,0);
+    };
+    $("#bImp").onclick=importer;
+  };
+  dessine();
+}
+
+/* ---------- Saisie ---------- */
+function choixCompte(){
+  const R={},actifs=etat.comptes.filter(c=>!c.ferme);
+  for(const c of actifs)R[c.id]=calc(c);
+  feuille('<h2>Quel compte ?</h2><div class="liste">'+actifs.map(c=>{
+      const r=R[c.id];
+      return'<button class="compte" data-c="'+c.id+'"><span class="g"><span class="nom">'+esc(c.nom)+'</span><span class="doux petit">'+(r.n?"mis à jour "+ilya(r.der):"solde à saisir")+'</span></span><span class="d"><span class="val num">'+(r.n?eur(r.val):"")+'</span></span></button>';
+    }).join("")+'</div><button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
+      const c=etat.comptes.find(x=>x.id===b.dataset.c);ferme();
+      setTimeout(()=>calc(c).n?maj(c):depart(c),120);
+    }));
+}
+
+/* Solde de départ d'un compte (première saisie, ou correction). */
+function depart(c){
+  const t=T(c),r=calc(c),o=r.ouv;
+  feuille('<h2>'+esc(c.nom)+'</h2><p class="doux" style="margin-top:-8px">'+t.long+'</p>'+
+    '<div class="champ"><label for="fV">'+(t.marche?"Valeur affichée par ta banque":"Solde")+'</label><input id="fV" class="montant num" inputmode="decimal" placeholder="0" value="'+(o?String(o.m).replace(".",","):"")+'"></div>'+
+    (t.marche?'<div class="champ"><label for="fVer">Total versé depuis l\'ouverture</label><input id="fVer" class="num" inputmode="decimal" placeholder="à saisir si tu le connais" value="'+(o&&o.v!=null?String(o.v).replace(".",","):"")+'">'+
+      '<p class="aide">L\'argent que tu as mis dessus, sans les gains. Il sert à calculer ton gain ou ta perte. Tu pourras le saisir plus tard.</p></div>':'')+
+    '<div class="champ"><label for="fD">Date</label><input id="fD" type="date" max="'+auj()+'" value="'+(o?o.d:auj())+'"></div>'+
+    '<button class="b plein large" id="fOk">Enregistrer</button><button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      const iv=f.querySelector("#fV");if(!o)setTimeout(()=>iv.focus(),300);
+      f.querySelector("#fOk").onclick=()=>{
+        const v=num(iv.value),ve=t.marche?num(f.querySelector("#fVer").value):null,d=f.querySelector("#fD").value||auj();
+        if(isNaN(v)){toast("Saisis un montant");iv.focus();return}
+        if(t.marche&&f.querySelector("#fVer").value.trim()&&isNaN(ve)){toast("Le total versé n'est pas un nombre");return}
+        const autres=etat.ev.filter(e=>e.c===c.id&&e.k!=="ouv");
+        if(autres.length&&d>autres[0].d){toast("La date doit précéder la première mise à jour ("+fd(autres[0].d,true)+")");return}
+        if(o){o.m=v;o.v=t.marche?(isNaN(ve)?null:ve):null;o.d=d;etat.ev.sort(tri);sauve()}
+        else ajouteEv({c:c.id,k:"ouv",d,m:v,v:t.marche?(isNaN(ve)?null:ve):null});
+        ferme();rendu();toast("Enregistré");
+      };
+    });
+}
+
+/* Mise à jour courante. */
+function maj(c,genre){
+  const t=T(c),r=calc(c);
+  const genres=t.marche?[["val","Nouvelle valeur"],["vers","Versement"],["ret","Retrait"]]:t.interets?[["val","Nouveau solde"],["int","Intérêts reçus"]]:[["val","Nouveau solde"]];
+  let g=genre||"val";
+  const TXT={
+    val:t.marche?["Valeur affichée aujourd'hui","L'écart avec la valeur précédente compte comme gain ou perte."]:["Nouveau solde","L'écart compte comme de l'argent ajouté ou retiré, pas comme un gain."],
+    vers:["Montant versé","Ajouté à la valeur et au total versé."],
+    ret:["Montant retiré","Retiré de la valeur et du total versé."],
+    int:["Intérêts reçus","Ajoutés au solde et comptés comme gain."]
+  };
+  feuille('<h2>'+esc(c.nom)+'</h2><p class="doux num" style="margin-top:-8px">Actuellement '+eur(r.val,{dec:true})+' · '+(t.marche?"valeur du ":"au ")+fd(r.der,true)+'</p>'+
+    (genres.length>1?'<div class="seg" id="fG">'+genres.map(x=>'<button data-g="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>':'')+
+    '<div class="champ"><label for="fM" id="fL"></label><input id="fM" class="montant num" inputmode="decimal" placeholder="0"><p class="aide" id="fA"></p></div>'+
+    '<p class="apercu num" id="fP"></p>'+
+    '<div class="champ"><label for="fD">Date</label><input id="fD" type="date" max="'+auj()+'" value="'+auj()+'"></div>'+
+    '<button class="b plein large" id="fOk">Enregistrer</button><button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      const im=f.querySelector("#fM"),ap=f.querySelector("#fP");
+      const apercu=()=>{
+        const m=num(im.value);if(isNaN(m)){ap.innerHTML="";return}
+        const nv=g==="val"?m:g==="ret"?r.val-m:r.val+m,dv=nv-r.val;
+        ap.innerHTML='Après : <b>'+eur(nv,{dec:true})+'</b> <span class="'+cls(dv)+'">('+eur(dv,{signe:true,dec:true})+')</span>';
+      };
+      const choisit=x=>{g=x;f.querySelectorAll("[data-g]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g));
+        f.querySelector("#fL").textContent=TXT[g][0];f.querySelector("#fA").textContent=TXT[g][1];apercu()};
+      f.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{choisit(b.dataset.g);im.focus()});
+      choisit(g);im.oninput=apercu;
+      setTimeout(()=>im.focus(),300);
+      f.querySelector("#fOk").onclick=()=>{
+        const m=num(im.value),d=f.querySelector("#fD").value||auj();
+        if(isNaN(m)){toast("Saisis un montant");im.focus();return}
+        if(g!=="val"&&m<=0){toast("Saisis un montant positif");return}
+        if(g==="val"&&m<0&&c.type!=="courant"){toast("Une valeur ne peut pas être négative");return}
+        if(r.ouv&&d<r.ouv.d){toast("La date doit suivre le solde de départ ("+fd(r.ouv.d,true)+")");return}
+        ajouteEv({c:c.id,k:g,d,m});ferme();rendu();
+        toast(c.nom.length>28?"Enregistré":c.nom+" : "+eur(calc(c).val));
+      };
+    });
+}
+
+/* ---------- Détail d'un compte ---------- */
+function detail(c){
+  const t=T(c),r=calc(c),evs=etat.ev.filter(e=>e.c===c.id).slice().reverse();
+  let st='<div class="stats">';
+  st+='<div><span>'+(t.marche?"Valeur":"Solde")+'</span><b class="num">'+eur(r.val)+'</b></div>';
+  if(t.marche){
+    st+='<div><span>Versé</span><b class="num">'+(r.ver==null?"à saisir":eur(r.ver))+'</b></div>';
+    st+='<div><span>Gain ou perte</span><b class="num '+cls(r.gain||0)+'">'+(r.gain==null?"–":eur(r.gain,{signe:true}))+'</b></div>';
+  }else if(t.interets){
+    st+='<div><span>Intérêts</span><b class="num '+cls(r.gain||0)+'">'+eur(r.gain||0,{signe:true})+'</b></div><div><span>Mis à jour</span><b>'+fd(r.der)+'</b></div>';
+  }else st+='<div><span>Mis à jour</span><b>'+fd(r.der)+'</b></div><div><span>Depuis</span><b>'+fd(r.ouv?r.ouv.d:r.der)+'</b></div>';
+  st+='</div>';
+  if(t.marche&&r.gain!=null&&r.ver)st+='<p class="petit doux" style="margin-top:-6px">Soit '+pct(r.gain/r.ver)+' depuis l\'ouverture.</p>';
+  const s=serie([c]);
+  feuille('<div class="ligne"><div><h2>'+esc(c.nom)+'</h2><p class="doux petit">'+t.long+(c.ferme?" · fermé":"")+'</p></div><button class="lien" id="dMod">Modifier</button></div>'+st+
+    (s.length>1?'<div class="graphe" id="dG" style="height:120px"></div><div class="axe"><span>'+fd(s[0].d)+'</span><span>'+fd(s[s.length-1].d)+'</span></div>':'')+
+    (c.ferme?'':'<button class="b plein large" id="dMaj">Mettre à jour</button>')+
+    '<div class="champ"><span class="lab">Historique</span><div class="liste">'+evs.map(e=>
+      '<button class="hist" data-e="'+e.id+'"><span><span>'+GENRES[e.k]+'</span><br><span class="doux petit">'+fd(e.d,true)+'</span></span><span class="num" style="text-align:right">'+
+      (e.k==="vers"||e.k==="int"?'<span class="plus">'+eur(e.m,{signe:true,dec:true})+'</span>':e.k==="ret"?'<span class="moins">'+eur(-e.m,{signe:true,dec:true})+'</span>':eur(e.m,{dec:true}))+
+      (e.k==="ouv"&&e.v!=null?'<br><span class="doux petit">versé '+eur(e.v)+'</span>':'')+'</span></button>').join("")+'</div>'+
+    '<p class="aide">Touche une ligne pour la corriger ou la supprimer.</p></div>'+
+    '<button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>{
+      if(s.length>1)graphe(f.querySelector("#dG"),s,{});
+      const bm=f.querySelector("#dMaj");if(bm)bm.onclick=()=>{ferme();setTimeout(()=>maj(c),120)};
+      f.querySelector("#dMod").onclick=()=>{ferme();setTimeout(()=>editeCompte(c),120)};
+      f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{
+        const e=etat.ev.find(x=>x.id===b.dataset.e);
+        if(e.k==="ouv"){ferme();setTimeout(()=>depart(c),120);return}
+        ferme();
+        setTimeout(()=>demande(GENRES[e.k]+" du "+fd(e.d,true)+" ("+eur(e.m,{dec:true})+") : supprimer cette ligne ?","Supprimer",()=>{
+          etat.ev=etat.ev.filter(x=>x.id!==e.id);sauve();rendu();toast("Ligne supprimée");setTimeout(()=>detail(c),150);
+        },true),120);
+      });
+    });
+}
+
+/* Ajout ou modification d'un compte. */
+function editeCompte(c){
+  const neuf=!c;let type=c?c.type:"livret";
+  feuille('<h2>'+(neuf?"Nouveau compte":"Modifier le compte")+'</h2>'+
+    '<div class="champ"><label for="eN">Nom</label><input id="eN" type="text" maxlength="60" value="'+(c?esc(c.nom):"")+'" placeholder="Par exemple : Livret A"></div>'+
+    '<div class="champ"><span class="lab">Type</span><div class="choix" id="eT">'+ORDRE.map(k=>'<button data-t="'+k+'">'+TYPES[k].long+'</button>').join("")+'</div>'+
+    '<p class="aide" id="eA"></p></div>'+
+    '<button class="b plein large" id="eOk">'+(neuf?"Créer":"Enregistrer")+'</button>'+
+    (neuf?'':(c.ferme?'<button class="b large" id="eRouv">Rouvrir le compte</button>':'<button class="b large" id="eFerm">Fermer le compte</button>')+'<button class="b large rouge" id="eSup">Supprimer le compte et son historique</button>')+
+    '<button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      const aide={bourse:"Suit la valeur de marché : les gains et pertes viennent de l'écart avec le total versé.",av:"Suit la valeur de rachat : les gains et pertes viennent de l'écart avec le total versé.",
+        livret:"Le solde bouge avec tes versements et retraits ; les intérêts comptent comme gain.",courant:"Seul le solde compte, sans gain ni perte.",autre:"Suit une valeur de marché, comme la bourse."};
+      const choisit=k=>{type=k;f.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===k));f.querySelector("#eA").textContent=aide[k]};
+      f.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>choisit(b.dataset.t));choisit(type);
+      if(neuf)setTimeout(()=>f.querySelector("#eN").focus(),300);
+      f.querySelector("#eOk").onclick=()=>{
+        const n=f.querySelector("#eN").value.trim();if(!n){toast("Donne un nom au compte");return}
+        if(neuf){const nc={id:uid(),nom:n,type,cree:auj()};etat.comptes.push(nc);sauve();ferme();rendu();setTimeout(()=>depart(nc),150)}
+        else{c.nom=n;c.type=type;sauve();ferme();rendu();toast("Compte modifié")}
+      };
+      if(neuf)return;
+      const bf=f.querySelector("#eFerm");
+      if(bf)bf.onclick=()=>{ferme();setTimeout(()=>demande("Fermer « "+c.nom+" » ? Son solde est retiré aujourd'hui ; son historique reste dans la courbe.","Fermer",()=>{
+        const r=calc(c);if(r.n&&Math.abs(r.val)>0.004)ajouteEv({c:c.id,k:T(c).marche?"ret":"val",d:auj(),m:T(c).marche?r.val:0});
+        c.ferme=true;sauve();rendu();toast("Compte fermé");
+      }),120)};
+      const br=f.querySelector("#eRouv");if(br)br.onclick=()=>{c.ferme=false;sauve();ferme();rendu();toast("Compte rouvert")};
+      f.querySelector("#eSup").onclick=()=>{ferme();setTimeout(()=>demande("Supprimer « "+c.nom+" » et tout son historique ? Cette action est définitive.","Supprimer",()=>{
+        etat.comptes=etat.comptes.filter(x=>x.id!==c.id);etat.ev=etat.ev.filter(e=>e.c!==c.id);sauve();rendu();toast("Compte supprimé");
+      },true),120)};
+    });
+}
+
+/* ---------- Réglages, export et import ---------- */
+function reglages(){
+  feuille('<h2>Réglages</h2>'+
+    '<div class="champ"><span class="lab">Mes données</span><p class="aide">Tout reste sur cet appareil. Exporte de temps en temps une sauvegarde : elle sert aussi à passer sur un autre appareil.'+
+    (etat.opt.sauve?' Dernière sauvegarde : '+ilya(iso(new Date(etat.opt.sauve)))+'.':'')+'</p>'+
+    '<div class="boutons"><button class="b" id="rExp">Exporter</button><button class="b" id="rImp">Importer</button></div></div>'+
+    '<div class="champ"><span class="lab">Affichage</span><button class="b large" id="rMas">'+(etat.opt.masque?"Afficher les montants":"Masquer les montants")+'</button></div>'+
+    '<div class="champ"><span class="lab">Tout recommencer</span><button class="b large rouge" id="rRaz">Effacer toutes les données</button></div>'+
+    '<button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>{
+      f.querySelector("#rExp").onclick=()=>{ferme();exporter()};
+      f.querySelector("#rImp").onclick=()=>{ferme();setTimeout(importer,120)};
+      f.querySelector("#rMas").onclick=()=>{etat.opt.masque=!etat.opt.masque;sauve();ferme();rendu()};
+      f.querySelector("#rRaz").onclick=()=>{ferme();setTimeout(()=>demande("Effacer tous tes comptes et leur historique sur cet appareil ? Pense à exporter avant.","Tout effacer",()=>{
+        etat=vierge();sauve();rendu();toast("Données effacées");
+      },true),120)};
+    });
+}
+async function exporter(){
+  const txt=JSON.stringify(etat,null,1),nom="mon-patrimoine-"+auj()+".json";
+  const fait=()=>{etat.opt.sauve=Date.now();sauve();rendu()};
+  try{
+    const fichier=new File([txt],nom,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[fichier]})){await navigator.share({files:[fichier],title:nom});fait();toast("Sauvegarde exportée");return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=nom;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);fait();toast("Sauvegarde téléchargée");
+}
+function importer(){
+  feuille('<h2>Importer une sauvegarde</h2><p class="doux">Choisis le fichier exporté, ou colle son texte. Les données actuelles de cet appareil seront remplacées.</p>'+
+    '<input type="file" id="iF" accept="application/json,.json,text/plain">'+
+    '<textarea id="iT" placeholder="Ou colle le texte ici"></textarea>'+
+    '<button class="b plein large" id="iOk">Importer</button><button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      const it=f.querySelector("#iT");
+      f.querySelector("#iF").onchange=e=>{const fi=e.target.files[0];if(!fi)return;const r=new FileReader();r.onload=()=>{it.value=r.result};r.readAsText(fi)};
+      f.querySelector("#iOk").onclick=()=>{
+        let e;try{e=JSON.parse(it.value)}catch(_){toast("Ce texte n'est pas une sauvegarde valide");return}
+        if(!valide(e)){toast("Ce texte n'est pas une sauvegarde de Mon patrimoine");return}
+        const ok=()=>{etat=complete(e);sauve();ferme();rendu();toast(etat.comptes.length+" comptes importés")};
+        if(etat.ev.length){ferme();setTimeout(()=>demande("Remplacer les données de cet appareil par la sauvegarde ?","Remplacer",()=>{etat=complete(e);sauve();rendu();toast(etat.comptes.length+" comptes importés")},true),120)}
+        else ok();
+      };
+    });
+}
+
+/* ---------- Démarrage ---------- */
+rendu();
+let lw=innerWidth;
+addEventListener("resize",()=>{if(Math.abs(innerWidth-lw)>20&&!pile.length){lw=innerWidth;rendu()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!pile.length)rendu()});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
