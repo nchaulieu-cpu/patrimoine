@@ -92,11 +92,36 @@ h1,h2,h3,p{margin:0}
 .vide{color:var(--acc);font-weight:600}
 .alerte{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c3);margin-right:6px;vertical-align:1px}
 
-/* Bouton principal flottant */
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:5;
-background:var(--ink);color:var(--bg);border-radius:999px;padding:0 24px;min-height:54px;font-weight:650;font-size:1rem;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
-.fab:active{transform:translateX(-50%) scale(.97)}
-.fab svg{width:20px;height:20px}
+/* Barre d'onglets flottante */
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:10px;align-items:center}
+.onglets{display:flex;background:var(--carte);border-radius:999px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.14);border:1px solid var(--trait)}
+.onglets button{min-height:46px;padding:0 18px;border-radius:999px;font-weight:600;color:var(--doux);font-size:.95rem}
+.onglets button[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.nav-plus{width:56px;height:56px;border-radius:50%;background:var(--acc);color:var(--sur);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.nav-plus:active{transform:scale(.95)}
+.nav-plus svg{width:24px;height:24px}
+
+/* Dépenses */
+.moisnav{display:flex;align-items:center;gap:2px}
+.moisnav button{width:40px;height:40px;border-radius:50%;font-size:1.3rem;color:var(--doux)}
+.moisnav button:disabled{opacity:.25}
+.jauge{height:10px;border-radius:5px;background:var(--creux);overflow:hidden}
+.jauge i{display:block;height:100%;border-radius:5px;background:var(--acc)}
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tuiles>div{background:var(--carte);border-radius:16px;padding:12px 14px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:2px}
+.tuiles span{font-size:.8rem;color:var(--doux);line-height:1.25}
+.tuiles b{font-size:1.08rem}
+.cat{display:flex;flex-direction:column;gap:6px;padding:10px 0;width:100%;text-align:left;border-bottom:1px solid var(--trait)}
+.cat:last-child{border-bottom:0}
+.cat .barre{height:6px}
+.jour{font-size:.8rem;font-weight:600;color:var(--doux);padding:12px 0 2px}
+.op{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;width:100%;text-align:left;border-bottom:1px solid var(--trait)}
+.op:active{opacity:.6}
+.op .g{display:flex;flex-direction:column;gap:1px}
+.op .d{flex:none;font-weight:650;text-align:right}
+.choix .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.coche{display:flex;align-items:center;gap:10px;font-size:.95rem}
+.coche input{width:22px;height:22px;accent-color:var(--acc)}
 
 /* Feuilles */
 .voile{position:fixed;inset:0;background:rgba(10,12,16,.38);z-index:20;opacity:0;transition:opacity .2s}
@@ -141,6 +166,7 @@ background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-
 </head>
 <body>
 <main class="col" id="app"></main>
+<nav class="nav" id="nav" hidden><div class="onglets"><button data-o="pat">Patrimoine</button><button data-o="dep">Dépenses</button></div><button class="nav-plus" id="bPlus" aria-label="Ajouter"></button></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 "use strict";
@@ -166,14 +192,23 @@ const DEFAUT=[
   {nom:"Compte courant",type:"courant"}
 ];
 const PER=[["1m","1 mois",30],["3m","3 mois",91],["1a","1 an",365],["tout","Tout",0]];
-const GENRES={ouv:"Solde de départ",val:"Nouvelle valeur",vers:"Versement",ret:"Retrait",int:"Intérêts"};
+const GENRES={ouv:"Solde de départ",val:"Nouvelle valeur",vers:"Versement",ret:"Retrait",int:"Intérêts",dep:"Dépense",rev:"Revenu",mvt:"Virement"};
+/* Catégories proposées au départ (modifiables dans l'app). co = numéro de couleur. */
+const CATS={
+  dep:[["courses","Courses"],["logement","Logement et charges"],["transports","Transports"],["voiture","Voiture"],["abonnements","Abonnements"],
+       ["sorties","Sorties et restaurants"],["voyages","Voyages"],["achats","Achats et vêtements"],["animal","Animal"],["sante","Santé"],
+       ["soins","Soins et beauté"],["cadeaux","Cadeaux"],["credits","Crédits"],["divers","Divers"]],
+  rev:[["salaire","Salaire"],["aides","Allocations et aides"],["rembours","Remboursements reçus"],["famille","Famille"],["autres","Autres revenus"]]
+};
+const CC=["#5b6ee1","#2fa59a","#e0a21f","#e0605a","#9a6fd6","#3b9be0","#d9679f","#6fa84a","#cf8a3c","#27b3b8","#b89a3e","#8a93a3","#c0504d","#4f7fb8"];
 
 /* ---------- Données ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const tri=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0);
-function vierge(){return{v:1,comptes:[],ev:[],opt:{masque:false,per:"tout",sauve:0,fermes:false},maj:0}}
+function catsDefaut(){const o={};for(const t in CATS)o[t]=CATS[t].map((x,i)=>({id:x[0],nom:x[1],co:i}));return o}
+function vierge(){return{v:2,comptes:[],ev:[],cats:catsDefaut(),fixes:[],opt:{masque:false,per:"tout",sauve:0,fermes:false,onglet:"pat",budget:null,compteOp:null,lien:null},maj:0}}
 function valide(e){return !!e&&Array.isArray(e.comptes)&&Array.isArray(e.ev)}
-function complete(e){const b=vierge();e.opt=Object.assign(b.opt,e.opt||{});e.v=1;e.ev.sort(tri);return e}
+function complete(e){const b=vierge();e.opt=Object.assign(b.opt,e.opt||{});if(!e.cats||!e.cats.dep||!e.cats.rev)e.cats=b.cats;if(!Array.isArray(e.fixes))e.fixes=[];e.v=2;e.ev.sort(tri);return e}
 function charger(){
   let t=null;
   try{t=localStorage.getItem(CLE);if(t){const e=JSON.parse(t);if(valide(e))return complete(e)}}catch(_){}
@@ -186,7 +221,9 @@ function sauve(){
   etat.maj=Date.now();
   try{localStorage.setItem(CLE,JSON.stringify(etat))}catch(_){toast("Impossible d'enregistrer sur cet appareil")}
 }
-function ajouteEv(e){e.id=uid();e.t=Date.now();etat.ev.push(e);etat.ev.sort(tri);sauve()}
+function ajouteEv(e,sansSauve){e.id=e.id||uid();e.t=Date.now();etat.ev.push(e);etat.ev.sort(tri);if(!sansSauve)sauve();return e}
+/* Supprime une ligne et, pour un virement, la ligne liée sur l'autre compte. */
+function supprimeEv(id){const e=etat.ev.find(x=>x.id===id);etat.ev=etat.ev.filter(x=>x.id!==id&&!(e&&e.lie&&x.id===e.lie));sauve()}
 const T=c=>TYPES[c.type]||TYPES.autre;
 
 /* ---------- Dates et montants ---------- */
@@ -224,6 +261,7 @@ function num(s){
   s=String(s||"").replace(/[\s  €]/g,"").replace(",",".");
   if(!s)return NaN;const n=Number(s);return isFinite(n)?Math.round(n*100)/100:NaN;
 }
+const valTxt=n=>Number.isInteger(n)?String(n):n.toFixed(2).replace(".",",");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---------- Calculs ----------
@@ -242,11 +280,14 @@ function calc(c,jusqua){
     else if(e.k==="vers"){val+=e.m;flux+=e.m;ver+=e.m}
     else if(e.k==="ret"){val-=e.m;flux-=e.m;ver-=e.m}
     else if(e.k==="int"){val+=e.m;inter+=e.m}
+    else if(e.k==="dep"){val-=e.m;flux-=e.m;ver-=e.m}
+    else if(e.k==="rev"){val+=e.m;flux+=e.m;ver+=e.m}
+    else if(e.k==="mvt"){val+=e.m;flux+=e.m;ver+=e.m}
   }
   let gain=null;
   if(t.marche)gain=verOk&&n?val-ver:null;
   else if(t.interets)gain=n?val-ver:null;
-  return{val,perf:val-flux,ver:t.marche&&!verOk?null:ver,gain,der,n,ouv,inter};
+  return{val,flux,perf:val-flux,ver:t.marche&&!verOk?null:ver,gain,der,n,ouv,inter};
 }
 function serie(liste){
   const cs=liste||etat.comptes,ids=new Set(cs.map(c=>c.id));
@@ -300,8 +341,16 @@ function demande(texte,ok,fn,danger){
 
 /* ---------- Écran principal ---------- */
 function rendu(){
-  const app=$("#app");
-  if(!etat.comptes.length){accueil(app);return}
+  const app=$("#app"),nav=$("#nav");
+  if(!etat.comptes.length){nav.hidden=true;accueil(app);return}
+  nav.hidden=false;
+  const o=etat.opt.onglet==="dep"?"dep":"pat";
+  nav.querySelectorAll("[data-o]").forEach(b=>{if(b.dataset.o===o)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  $("#bPlus").innerHTML=ICO.plus;
+  $("#bPlus").setAttribute("aria-label",o==="dep"?"Noter une dépense ou un revenu":"Mettre à jour un compte");
+  if(o==="dep")rendDep(app);else rendPat(app);
+}
+function rendPat(app){
   const R={};for(const c of etat.comptes)R[c.id]=calc(c);
   const actifs=etat.comptes.filter(c=>!c.ferme);
   const total=etat.comptes.reduce((s,c)=>s+R[c.id].val,0);
@@ -374,13 +423,11 @@ function rendu(){
   }
   h+='</section>';
   h+='<p class="doux petit" style="text-align:center;padding:4px 10px">Tes chiffres restent sur cet appareil. Rien n\'est envoyé.</p>';
-  h+='<button class="fab" id="bMaj">'+ICO.plus+'Mettre à jour</button>';
   app.innerHTML=h;
 
   $("#bMasque").onclick=()=>{etat.opt.masque=!etat.opt.masque;sauve();rendu()};
   $("#bReg").onclick=reglages;
   $("#bAjout").onclick=()=>editeCompte(null);
-  $("#bMaj").onclick=choixCompte;
   const bs=$("#bSauve");if(bs)bs.onclick=exporter;
   const bf=$("#bFermes");if(bf)bf.onclick=()=>{etat.opt.fermes=!etat.opt.fermes;sauve();rendu()};
   app.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{etat.opt.per=b.dataset.per;sauve();rendu()});
@@ -481,22 +528,25 @@ function accueil(app){
 function choixCompte(){
   const R={},actifs=etat.comptes.filter(c=>!c.ferme);
   for(const c of actifs)R[c.id]=calc(c);
-  feuille('<h2>Quel compte ?</h2><div class="liste">'+actifs.map(c=>{
+  feuille('<h2>Quel compte ?</h2><button class="b large" id="cOp">Noter une dépense ou un revenu</button><div class="liste">'+actifs.map(c=>{
       const r=R[c.id];
       return'<button class="compte" data-c="'+c.id+'"><span class="g"><span class="nom">'+esc(c.nom)+'</span><span class="doux petit">'+(r.n?"mis à jour "+ilya(r.der):"solde à saisir")+'</span></span><span class="d"><span class="val num">'+(r.n?eur(r.val):"")+'</span></span></button>';
     }).join("")+'</div><button class="b large" data-ferme>Fermer</button>',
-    (f,ferme)=>f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
-      const c=etat.comptes.find(x=>x.id===b.dataset.c);ferme();
-      setTimeout(()=>calc(c).n?maj(c):depart(c),120);
-    }));
+    (f,ferme)=>{
+      f.querySelector("#cOp").onclick=()=>{ferme();setTimeout(()=>formOp(null),120)};
+      f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
+        const c=etat.comptes.find(x=>x.id===b.dataset.c);ferme();
+        setTimeout(()=>calc(c).n?maj(c):depart(c),120);
+      });
+    });
 }
 
 /* Solde de départ d'un compte (première saisie, ou correction). */
 function depart(c){
   const t=T(c),r=calc(c),o=r.ouv;
   feuille('<h2>'+esc(c.nom)+'</h2><p class="doux" style="margin-top:-8px">'+t.long+'</p>'+
-    '<div class="champ"><label for="fV">'+(t.marche?"Valeur affichée par ta banque":"Solde")+'</label><input id="fV" class="montant num" inputmode="decimal" placeholder="0" value="'+(o?String(o.m).replace(".",","):"")+'"></div>'+
-    (t.marche?'<div class="champ"><label for="fVer">Total versé depuis l\'ouverture</label><input id="fVer" class="num" inputmode="decimal" placeholder="à saisir si tu le connais" value="'+(o&&o.v!=null?String(o.v).replace(".",","):"")+'">'+
+    '<div class="champ"><label for="fV">'+(t.marche?"Valeur affichée par ta banque":"Solde")+'</label><input id="fV" class="montant num" inputmode="decimal" placeholder="0" value="'+(o?valTxt(o.m):"")+'"></div>'+
+    (t.marche?'<div class="champ"><label for="fVer">Total versé depuis l\'ouverture</label><input id="fVer" class="num" inputmode="decimal" placeholder="à saisir si tu le connais" value="'+(o&&o.v!=null?valTxt(o.v):"")+'">'+
       '<p class="aide">L\'argent que tu as mis dessus, sans les gains. Il sert à calculer ton gain ou ta perte. Tu pourras le saisir plus tard.</p></div>':'')+
     '<div class="champ"><label for="fD">Date</label><input id="fD" type="date" max="'+auj()+'" value="'+(o?o.d:auj())+'"></div>'+
     '<button class="b plein large" id="fOk">Enregistrer</button><button class="b large" data-ferme>Annuler</button>',
@@ -518,6 +568,7 @@ function depart(c){
 /* Mise à jour courante. */
 function maj(c,genre){
   const t=T(c),r=calc(c);
+  const courants=c.type==="courant"?[]:etat.comptes.filter(x=>x.type==="courant"&&!x.ferme&&calc(x).n);
   const genres=t.marche?[["val","Nouvelle valeur"],["vers","Versement"],["ret","Retrait"]]:t.interets?[["val","Nouveau solde"],["int","Intérêts reçus"]]:[["val","Nouveau solde"]];
   let g=genre||"val";
   const TXT={
@@ -530,17 +581,25 @@ function maj(c,genre){
     (genres.length>1?'<div class="seg" id="fG">'+genres.map(x=>'<button data-g="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>':'')+
     '<div class="champ"><label for="fM" id="fL"></label><input id="fM" class="montant num" inputmode="decimal" placeholder="0"><p class="aide" id="fA"></p></div>'+
     '<p class="apercu num" id="fP"></p>'+
+    (courants.length?'<div class="champ" id="fLien"><span class="lab" id="fLL"></span><div class="choix">'+courants.map(x=>'<button data-l="'+x.id+'">'+esc(x.nom)+'</button>').join("")+'<button data-l="">Aucun</button></div>'+
+      '<p class="aide">Le compte choisi bouge du même montant, dans l\'autre sens.</p></div>':'')+
     '<div class="champ"><label for="fD">Date</label><input id="fD" type="date" max="'+auj()+'" value="'+auj()+'"></div>'+
     '<button class="b plein large" id="fOk">Enregistrer</button><button class="b large" data-ferme>Annuler</button>',
     (f,ferme)=>{
       const im=f.querySelector("#fM"),ap=f.querySelector("#fP");
+      let lien=courants.some(x=>x.id===etat.opt.lien)?etat.opt.lien:etat.opt.lien===""?"":(courants[0]||{}).id||"";
+      const marqueLien=()=>f.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lien));
+      f.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lien=b.dataset.l;marqueLien()});marqueLien();
+      const avecLien=()=>courants.length&&(g==="vers"||g==="ret"||(g==="val"&&!t.marche));
       const apercu=()=>{
         const m=num(im.value);if(isNaN(m)){ap.innerHTML="";return}
         const nv=g==="val"?m:g==="ret"?r.val-m:r.val+m,dv=nv-r.val;
         ap.innerHTML='Après : <b>'+eur(nv,{dec:true})+'</b> <span class="'+cls(dv)+'">('+eur(dv,{signe:true,dec:true})+')</span>';
       };
       const choisit=x=>{g=x;f.querySelectorAll("[data-g]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g));
-        f.querySelector("#fL").textContent=TXT[g][0];f.querySelector("#fA").textContent=TXT[g][1];apercu()};
+        f.querySelector("#fL").textContent=TXT[g][0];f.querySelector("#fA").textContent=TXT[g][1];
+        const fl=f.querySelector("#fLien");if(fl){fl.hidden=!avecLien();f.querySelector("#fLL").textContent=g==="ret"?"Argent reçu sur":g==="vers"?"Argent pris sur":"Compte courant concerné"}
+        apercu()};
       f.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{choisit(b.dataset.g);im.focus()});
       choisit(g);im.oninput=apercu;
       setTimeout(()=>im.focus(),300);
@@ -550,15 +609,25 @@ function maj(c,genre){
         if(g!=="val"&&m<=0){toast("Saisis un montant positif");return}
         if(g==="val"&&m<0&&c.type!=="courant"){toast("Une valeur ne peut pas être négative");return}
         if(r.ouv&&d<r.ouv.d){toast("La date doit suivre le solde de départ ("+fd(r.ouv.d,true)+")");return}
-        ajouteEv({c:c.id,k:g,d,m});ferme();rendu();
+        const avant=calc(c,d).val;
+        const e=ajouteEv({c:c.id,k:g,d,m},true);
+        if(avecLien()&&lien){
+          const delta=g==="vers"?-m:g==="ret"?m:-(m-avant);
+          if(Math.abs(delta)>0.004){
+            const l=ajouteEv({c:lien,k:"mvt",d,m:Math.round(delta*100)/100,lib:(delta<0?"Vers ":"Depuis ")+c.nom,lie:e.id},true);
+            e.lie=l.id;
+          }
+        }
+        if(avecLien())etat.opt.lien=lien;
+        sauve();ferme();rendu();
         toast(c.nom.length>28?"Enregistré":c.nom+" : "+eur(calc(c).val));
       };
     });
 }
 
 /* ---------- Détail d'un compte ---------- */
-function detail(c){
-  const t=T(c),r=calc(c),evs=etat.ev.filter(e=>e.c===c.id).slice().reverse();
+function detail(c,tout){
+  const t=T(c),r=calc(c),tous=etat.ev.filter(e=>e.c===c.id).slice().reverse(),evs=tous.slice(0,tout?tous.length:40);
   let st='<div class="stats">';
   st+='<div><span>'+(t.marche?"Valeur":"Solde")+'</span><b class="num">'+eur(r.val)+'</b></div>';
   if(t.marche){
@@ -574,21 +643,24 @@ function detail(c){
     (s.length>1?'<div class="graphe" id="dG" style="height:120px"></div><div class="axe"><span>'+fd(s[0].d)+'</span><span>'+fd(s[s.length-1].d)+'</span></div>':'')+
     (c.ferme?'':'<button class="b plein large" id="dMaj">Mettre à jour</button>')+
     '<div class="champ"><span class="lab">Historique</span><div class="liste">'+evs.map(e=>
-      '<button class="hist" data-e="'+e.id+'"><span><span>'+GENRES[e.k]+'</span><br><span class="doux petit">'+fd(e.d,true)+'</span></span><span class="num" style="text-align:right">'+
-      (e.k==="vers"||e.k==="int"?'<span class="plus">'+eur(e.m,{signe:true,dec:true})+'</span>':e.k==="ret"?'<span class="moins">'+eur(-e.m,{signe:true,dec:true})+'</span>':eur(e.m,{dec:true}))+
+      '<button class="hist" data-e="'+e.id+'"><span><span>'+esc(titreEv(e))+'</span><br><span class="doux petit">'+fd(e.d,true)+'</span></span><span class="num" style="text-align:right">'+
+      (e.k==="vers"||e.k==="int"||e.k==="rev"||(e.k==="mvt"&&e.m>0)?'<span class="plus">'+eur(Math.abs(e.m),{signe:true,dec:true})+'</span>':e.k==="ret"||e.k==="dep"||e.k==="mvt"?eur(-Math.abs(e.m),{signe:true,dec:true}):eur(e.m,{dec:true}))+
       (e.k==="ouv"&&e.v!=null?'<br><span class="doux petit">versé '+eur(e.v)+'</span>':'')+'</span></button>').join("")+'</div>'+
+    (tous.length>evs.length?'<button class="lien" id="dTout">Afficher les '+tous.length+' lignes</button>':'')+
     '<p class="aide">Touche une ligne pour la corriger ou la supprimer.</p></div>'+
     '<button class="b large" data-ferme>Fermer</button>',
     (f,ferme)=>{
       if(s.length>1)graphe(f.querySelector("#dG"),s,{});
       const bm=f.querySelector("#dMaj");if(bm)bm.onclick=()=>{ferme();setTimeout(()=>maj(c),120)};
+      const bt=f.querySelector("#dTout");if(bt)bt.onclick=()=>{ferme();setTimeout(()=>detail(c,true),120)};
       f.querySelector("#dMod").onclick=()=>{ferme();setTimeout(()=>editeCompte(c),120)};
       f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{
         const e=etat.ev.find(x=>x.id===b.dataset.e);
         if(e.k==="ouv"){ferme();setTimeout(()=>depart(c),120);return}
+        if(e.k==="dep"||e.k==="rev"){ferme();setTimeout(()=>formOp(e),120);return}
         ferme();
-        setTimeout(()=>demande(GENRES[e.k]+" du "+fd(e.d,true)+" ("+eur(e.m,{dec:true})+") : supprimer cette ligne ?","Supprimer",()=>{
-          etat.ev=etat.ev.filter(x=>x.id!==e.id);sauve();rendu();toast("Ligne supprimée");setTimeout(()=>detail(c),150);
+        setTimeout(()=>demande(titreEv(e)+" du "+fd(e.d,true)+" ("+eur(Math.abs(e.m),{dec:true})+") : supprimer cette ligne ?"+(e.lie?" La ligne liée sur l'autre compte sera aussi supprimée.":""),"Supprimer",()=>{
+          supprimeEv(e.id);rendu();toast("Ligne supprimée");setTimeout(()=>detail(c),150);
         },true),120);
       });
     });
@@ -623,8 +695,274 @@ function editeCompte(c){
       }),120)};
       const br=f.querySelector("#eRouv");if(br)br.onclick=()=>{c.ferme=false;sauve();ferme();rendu();toast("Compte rouvert")};
       f.querySelector("#eSup").onclick=()=>{ferme();setTimeout(()=>demande("Supprimer « "+c.nom+" » et tout son historique ? Cette action est définitive.","Supprimer",()=>{
-        etat.comptes=etat.comptes.filter(x=>x.id!==c.id);etat.ev=etat.ev.filter(e=>e.c!==c.id);sauve();rendu();toast("Compte supprimé");
+        const ids=new Set(etat.ev.filter(e=>e.c===c.id).map(e=>e.id));
+        etat.comptes=etat.comptes.filter(x=>x.id!==c.id);
+        etat.ev=etat.ev.filter(e=>e.c!==c.id&&!(e.k==="mvt"&&ids.has(e.lie)));
+        etat.ev.forEach(e=>{if(e.lie&&ids.has(e.lie))delete e.lie});
+        etat.fixes.forEach(x=>{if(x.c===c.id)x.c=null});
+        sauve();rendu();toast("Compte supprimé");
       },true),120)};
+    });
+}
+
+/* ---------- Dépenses du mois ----------
+   Une dépense (k "dep") ou un revenu (k "rev") porte une catégorie (cat), un libellé facultatif (lib)
+   et, s'il y en a un, le compte courant touché (c) : son solde bouge, donc le patrimoine aussi.
+   Les dépenses fixes (etat.fixes) se notent chaque mois en un geste ; la ligne créée garde fixe = id. */
+const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+const mc=d=>d.slice(0,7);
+const libMois=cle=>{const[a,m]=cle.split("-").map(Number);return MOISL[m-1]+" "+a};
+const decal=(cle,n)=>{const[a,m]=cle.split("-").map(Number);return iso(new Date(a,m-1+n,1)).slice(0,7)};
+const finMois=cle=>{const[a,m]=cle.split("-").map(Number);return iso(new Date(a,m,0))};
+const nbJours=cle=>Number(finMois(cle).slice(8));
+let moisVu=null;
+function catDe(k,id){return(etat.cats[k]||[]).find(x=>x.id===id)||{id,nom:"Sans catégorie",co:11}}
+const coul=ca=>CC[(ca.co||0)%CC.length];
+function titreEv(e){
+  if(e.k==="dep"||e.k==="rev")return e.lib||catDe(e.k,e.cat).nom;
+  if(e.k==="mvt")return e.lib||"Virement";
+  return GENRES[e.k]||"";
+}
+function jourLib(d){
+  if(d===auj())return"Aujourd'hui";
+  const h=new Date();h.setDate(h.getDate()-1);if(d===iso(h))return"Hier";
+  return JOURS[versDate(d).getDay()]+" "+fd(d);
+}
+const totalAu=d=>etat.comptes.reduce((a,c)=>a+calc(c,d).val,0);
+function bilanMois(cle){
+  const ops=etat.ev.filter(e=>(e.k==="dep"||e.k==="rev")&&e.d.startsWith(cle));
+  let dep=0,rev=0;const parCat={};
+  for(const e of ops){if(e.k==="dep"){dep+=e.m;parCat[e.cat]=(parCat[e.cat]||0)+e.m}else rev+=e.m}
+  const fin=finMois(cle),finP=finMois(decal(cle,-1));
+  const ouv=etat.ev.filter(e=>e.k==="ouv"&&e.d.startsWith(cle));
+  let cote=0;
+  for(const c of etat.comptes){
+    if(c.type==="courant")continue;
+    cote+=calc(c,fin).flux-calc(c,finP).flux-ouv.filter(e=>e.c===c.id).reduce((a,e)=>a+e.m,0);
+  }
+  const patri=totalAu(fin)-totalAu(finP)-ouv.reduce((a,e)=>a+e.m,0);
+  return{ops,dep,rev,parCat,cote,patri};
+}
+function etatFixes(cle){
+  const cur=mc(auj()),jour=new Date().getDate();
+  const notes=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
+  const libres=etat.fixes.filter(f=>!notes.has(f.id));
+  return{notes:etat.fixes.length-libres.length,aNoter:libres.filter(f=>cle<cur||f.jour<=jour),aVenir:cle===cur?libres.filter(f=>f.jour>jour):[]};
+}
+const net=l=>l.reduce((a,f)=>a+(f.type==="rev"?f.m:-f.m),0);
+
+function rendDep(app){
+  const cur=mc(auj());const cle=moisVu&&moisVu<=cur?moisVu:cur;moisVu=cle;
+  const B=bilanMois(cle),prev=decal(cle,-1),j=new Date().getDate();
+  const prevDep=etat.ev.filter(e=>e.k==="dep"&&e.d.startsWith(prev)&&(cle!==cur||Number(e.d.slice(8))<=j)).reduce((a,e)=>a+e.m,0);
+  const nomM=MOISL[Number(cle.slice(5))-1];
+  let h='<header class="tete"><p class="titre">Dépenses</p><div class="moisnav"><button id="mP" aria-label="Mois précédent">‹</button>'+
+    '<span style="font-weight:600;min-width:7.5em;text-align:center">'+libMois(cle)+'</span><button id="mS" aria-label="Mois suivant" '+(cle>=cur?"disabled":"")+'>›</button></div></header>';
+  h+='<section class="hero"><p class="total num">'+eur(B.dep)+'</p><p class="evol doux" style="font-weight:500">dépensés en '+nomM+
+     (prevDep||B.dep?' · '+(cle===cur?"le mois dernier à la même date":"en "+MOISL[Number(prev.slice(5))-1])+' : <span class="num">'+eur(prevDep)+'</span>':'')+'</p>';
+  const bu=etat.opt.budget;
+  if(bu){
+    const reste=bu-B.dep,part=Math.min(100,B.dep/bu*100);
+    h+='<button id="bBud" style="text-align:left;display:flex;flex-direction:column;gap:6px;margin-top:8px"><div class="jauge" style="width:100%"><i style="width:'+part+'%;'+(reste<0?"background:var(--moins)":"")+'"></i></div>'+
+       '<span class="petit"><span class="doux">Budget '+eur(bu)+' · </span><b class="num '+(reste<0?"moins":"")+'">'+(reste<0?"dépassé de "+eur(-reste):"reste "+eur(reste))+'</b>'+
+       (cle===cur&&reste>=0?'<span class="doux"> pour '+(nbJours(cle)-j+1)+' jours</span>':'')+'</span></button>';
+  }else h+='<button class="lien" id="bBud" style="align-self:flex-start;padding-left:0">Fixer un budget mensuel</button>';
+  h+='</section>';
+
+  h+='<div class="tuiles">'+
+     '<div><span>Revenus</span><b class="num '+(B.rev?"plus":"")+'">'+eur(B.rev,{signe:true})+'</b></div>'+
+     '<div><span>Revenus moins dépenses</span><b class="num '+cls(B.rev-B.dep)+'">'+eur(B.rev-B.dep,{signe:true})+'</b></div>'+
+     '<div><span>Mis de côté sur livrets et placements</span><b class="num '+cls(B.cote)+'">'+eur(B.cote,{signe:true})+'</b></div>'+
+     '<div><span>Évolution du patrimoine</span><b class="num '+cls(B.patri)+'">'+eur(B.patri,{signe:true})+'</b></div></div>';
+
+  /* Dépenses fixes */
+  const F=etatFixes(cle);
+  h+='<section class="carte"><div class="ligne"><h2>Dépenses fixes</h2>'+(etat.fixes.length?'<button class="lien" id="bFix">Gérer</button>':'')+'</div>';
+  if(!etat.fixes.length)h+='<p class="doux petit">Abonnements, crédit, loyer, salaire : enregistre-les une fois, puis note-les chaque mois en un geste.</p><button class="b large" id="bFix">Ajouter une dépense fixe</button>';
+  else{
+    h+='<p class="petit"><b>'+F.notes+' sur '+etat.fixes.length+'</b> <span class="doux">notées en '+nomM+'</span></p>';
+    if(F.aNoter.length)h+='<button class="b plein large" id="bNote">Noter '+(F.aNoter.length===1?"celle":"les "+F.aNoter.length)+' du mois ('+eur(net(F.aNoter),{signe:true})+')</button>'+
+      '<p class="doux petit" style="margin-top:-6px">'+F.aNoter.map(f=>esc(f.lib)).join(", ")+'</p>';
+    if(F.aVenir.length)h+='<p class="doux petit">À venir ce mois : '+F.aVenir.map(f=>esc(f.lib)+" le "+f.jour).join(", ")+' ('+eur(net(F.aVenir),{signe:true})+')</p>';
+  }
+  h+='</section>';
+
+  /* Par catégorie */
+  const cats=Object.entries(B.parCat).sort((a,b)=>b[1]-a[1]);
+  if(cats.length){
+    const mx=cats[0][1];
+    h+='<section class="carte" style="gap:4px"><h2 style="margin-bottom:6px">Par catégorie</h2>'+cats.map(([id,v])=>{const ca=catDe("dep",id);
+      return'<button class="cat" data-cat="'+esc(id)+'"><span class="ligne" style="width:100%"><span><span class="pastille" style="background:'+coul(ca)+'"></span>'+esc(ca.nom)+'</span>'+
+      '<span class="num"><span class="doux petit">'+FP.format(v/B.dep*100)+' %</span> '+eur(v)+'</span></span><span class="barre" style="width:100%"><i style="width:'+(v/mx*100)+'%;background:'+coul(ca)+'"></i></span></button>'}).join("")+'</section>';
+  }
+
+  /* Opérations du mois */
+  h+='<section class="carte" style="gap:0"><div class="ligne"><h2>Opérations</h2><button class="lien" id="bAjOp">Ajouter</button></div>';
+  if(!B.ops.length)h+='<p class="doux petit" style="padding:8px 0">Aucune opération en '+nomM+'. Touche + pour noter une dépense ou un revenu.</p>';
+  else{
+    const ops=B.ops.slice().sort((a,b)=>-tri(a,b));let jr=null;
+    for(const e of ops){if(e.d!==jr){jr=e.d;h+='<p class="jour">'+jourLib(e.d)+'</p>'}h+=ligneOp(e)}
+  }
+  h+='</section>';
+  app.innerHTML=h;
+
+  $("#mP").onclick=()=>{moisVu=decal(cle,-1);rendu()};
+  $("#mS").onclick=()=>{moisVu=decal(cle,1);rendu()};
+  $("#bBud").onclick=budget;
+  app.querySelectorAll("#bFix").forEach(b=>b.onclick=()=>etat.fixes.length?gereFixes():formFixe(null));
+  const bn=$("#bNote");if(bn)bn.onclick=()=>noteFixes(cle,F.aNoter);
+  $("#bAjOp").onclick=()=>formOp(null);
+  app.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>formOp(etat.ev.find(e=>e.id===b.dataset.op)));
+  app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>voirCat(b.dataset.cat,cle));
+}
+
+function ligneOp(e){
+  const ca=catDe(e.k,e.cat),cp=etat.comptes.find(x=>x.id===e.c);
+  return'<button class="op" data-op="'+e.id+'"><span class="g"><span style="font-weight:600">'+esc(e.lib||ca.nom)+'</span>'+
+    '<span class="doux petit"><span class="pastille" style="background:'+coul(ca)+';width:8px;height:8px;margin-right:6px"></span>'+(e.lib?esc(ca.nom)+" · ":"")+(cp?esc(cp.nom):"sans compte")+(e.fixe?" · fixe":"")+'</span></span>'+
+    '<span class="d num '+(e.k==="rev"?"plus":"")+'">'+eur(e.k==="rev"?e.m:-e.m,{signe:true,dec:true})+'</span></button>';
+}
+
+/* Petits sélecteurs réutilisés dans les formulaires */
+const courantsOuverts=()=>etat.comptes.filter(x=>x.type==="courant"&&!x.ferme);
+function puceCats(k,sel){return(etat.cats[k]||[]).map(ca=>'<button data-ca="'+esc(ca.id)+'" aria-pressed="'+(ca.id===sel)+'"><span class="pt" style="background:'+coul(ca)+'"></span>'+esc(ca.nom)+'</button>').join("")}
+function puceComptes(sel){return courantsOuverts().map(x=>'<button data-cp="'+x.id+'" aria-pressed="'+(x.id===sel)+'">'+esc(x.nom)+'</button>').join("")+'<button data-cp="" aria-pressed="'+(!sel)+'">Aucun compte</button>'}
+function compteParDefaut(){const cs=courantsOuverts();if(etat.opt.compteOp==="")return"";return cs.some(x=>x.id===etat.opt.compteOp)?etat.opt.compteOp:(cs[0]||{}).id||""}
+
+/* Saisie ou correction d'une dépense ou d'un revenu */
+function formOp(e,preset){
+  preset=preset||{};
+  const neuf=!e;let k=e?e.k:(preset.k||"dep"),cat=e?e.cat:(preset.cat||null),compte=e?(e.c||""):compteParDefaut();
+  feuille('<h2>'+(neuf?"Nouvelle opération":"Modifier l'opération")+'</h2>'+
+    '<div class="seg"><button data-k="dep">Dépense</button><button data-k="rev">Revenu</button></div>'+
+    '<div class="champ"><label for="oM">Montant</label><input id="oM" class="montant num" inputmode="decimal" placeholder="0" value="'+(e?valTxt(e.m):"")+'"></div>'+
+    '<div class="champ"><span class="lab">Catégorie</span><div class="choix" id="oC"></div>'+
+    '<div id="oNv" hidden style="display:flex;gap:8px"><input id="oNvT" type="text" maxlength="40" placeholder="Nom de la catégorie"><button class="b" id="oNvOk">Ajouter</button></div></div>'+
+    '<div class="champ"><label for="oL">Libellé <span style="font-weight:400">(facultatif)</span></label><input id="oL" type="text" maxlength="60" placeholder="Par exemple : boulangerie" value="'+(e&&e.lib?esc(e.lib):"")+'"></div>'+
+    '<div class="champ"><span class="lab">Compte</span><div class="choix" id="oCp">'+puceComptes(compte)+'</div><p class="aide">Le solde du compte choisi suit automatiquement.</p></div>'+
+    '<div class="champ"><label for="oD">Date</label><input id="oD" type="date" max="'+auj()+'" value="'+(e?e.d:auj())+'"></div>'+
+    (neuf?'<label class="coche"><input type="checkbox" id="oFx">Revient chaque mois (dépense fixe)</label>':(e.fixe?'<p class="doux petit">Ligne notée à partir d\'une dépense fixe.</p>':''))+
+    '<button class="b plein large" id="oOk">Enregistrer</button>'+(neuf?'':'<button class="b large rouge" id="oSup">Supprimer</button>')+'<button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      const im=f.querySelector("#oM");
+      const dessineCats=()=>{f.querySelector("#oC").innerHTML=puceCats(k,cat)+'<button data-ca="+">+ Nouvelle</button>';
+        f.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{
+          if(b.dataset.ca==="+"){f.querySelector("#oNv").hidden=false;f.querySelector("#oNvT").focus();return}
+          cat=b.dataset.ca;dessineCats()})};
+      const typ=x=>{k=x;f.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));if(!(etat.cats[k]||[]).some(c=>c.id===cat))cat=null;dessineCats()};
+      f.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>typ(b.dataset.k));typ(k);
+      f.querySelector("#oNvOk").onclick=()=>{const n=f.querySelector("#oNvT").value.trim();if(!n)return;
+        const ca={id:uid(),nom:n,co:Math.max(-1,...etat.cats[k].map(x=>x.co||0))+1};etat.cats[k].push(ca);sauve();cat=ca.id;
+        f.querySelector("#oNvT").value="";f.querySelector("#oNv").hidden=true;dessineCats()};
+      f.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{compte=b.dataset.cp;f.querySelectorAll("[data-cp]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cp===compte))});
+      if(neuf)setTimeout(()=>im.focus(),300);
+      f.querySelector("#oOk").onclick=()=>{
+        const m=num(im.value),d=f.querySelector("#oD").value||auj(),lib=f.querySelector("#oL").value.trim();
+        if(isNaN(m)||m<=0){toast("Saisis un montant");im.focus();return}
+        if(!cat){toast("Choisis une catégorie");return}
+        if(neuf){
+          const ev=ajouteEv({k,c:compte||null,d,m,cat},true);if(lib)ev.lib=lib;
+          if(f.querySelector("#oFx").checked){const fx={id:uid(),type:k,lib:lib||catDe(k,cat).nom,m,cat,c:compte||null,jour:Number(d.slice(8))};etat.fixes.push(fx);ev.fixe=fx.id}
+        }else{Object.assign(e,{k,c:compte||null,d,m,cat});if(lib)e.lib=lib;else delete e.lib;etat.ev.sort(tri)}
+        etat.opt.compteOp=compte;etat.opt.onglet="dep";sauve();ferme();
+        moisVu=mc(d);rendu();toast((k==="dep"?"Dépense":"Revenu")+" de "+eur(m)+" noté"+(k==="dep"?"e":""));
+      };
+      const bs=f.querySelector("#oSup");
+      if(bs)bs.onclick=()=>{ferme();setTimeout(()=>demande("Supprimer « "+titreEv(e)+" » ("+eur(e.m,{dec:true})+") ?","Supprimer",()=>{supprimeEv(e.id);rendu();toast("Opération supprimée")},true),120)};
+    });
+}
+
+function noteFixes(cle,liste){
+  const n=nbJours(cle);
+  for(const fx of liste)ajouteEv({k:fx.type,c:fx.c||null,d:cle+"-"+String(Math.min(fx.jour,n)).padStart(2,"0"),m:fx.m,cat:fx.cat,lib:fx.lib,fixe:fx.id},true);
+  sauve();rendu();toast(liste.length===1?"1 opération notée":liste.length+" opérations notées");
+}
+
+function gereFixes(){
+  const tri2=etat.fixes.slice().sort((a,b)=>a.jour-b.jour);
+  feuille('<h2>Dépenses fixes</h2><p class="doux petit" style="margin-top:-8px">Elles reviennent chaque mois. Le bouton « Noter » de l\'onglet Dépenses les ajoute à leur date.</p>'+
+    (tri2.length?'<div class="liste">'+tri2.map(fx=>{const ca=catDe(fx.type,fx.cat),cp=etat.comptes.find(x=>x.id===fx.c);
+      return'<button class="op" data-fx="'+fx.id+'"><span class="g"><span style="font-weight:600">'+esc(fx.lib)+'</span><span class="doux petit">le '+fx.jour+' · '+esc(ca.nom)+(cp?" · "+esc(cp.nom):"")+'</span></span>'+
+      '<span class="d num '+(fx.type==="rev"?"plus":"")+'">'+eur(fx.type==="rev"?fx.m:-fx.m,{signe:true,dec:true})+'</span></button>'}).join("")+'</div>'+
+      '<p class="petit">Solde fixe du mois : <b class="num '+cls(net(etat.fixes))+'">'+eur(net(etat.fixes),{signe:true})+'</b></p>':'')+
+    '<button class="b plein large" id="gAj">Ajouter une dépense ou un revenu fixe</button><button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>{
+      f.querySelector("#gAj").onclick=()=>{ferme();setTimeout(()=>formFixe(null),120)};
+      f.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{ferme();setTimeout(()=>formFixe(etat.fixes.find(x=>x.id===b.dataset.fx)),120)});
+    });
+}
+function formFixe(fx){
+  const neuf=!fx;let k=fx?fx.type:"dep",cat=fx?fx.cat:null,compte=fx?(fx.c||""):compteParDefaut();
+  feuille('<h2>'+(neuf?"Nouvelle dépense fixe":"Dépense fixe")+'</h2>'+
+    '<div class="seg"><button data-k="dep">Dépense</button><button data-k="rev">Revenu</button></div>'+
+    '<div class="champ"><label for="xL">Libellé</label><input id="xL" type="text" maxlength="60" placeholder="Par exemple : abonnement téléphone" value="'+(fx?esc(fx.lib):"")+'"></div>'+
+    '<div class="champ"><label for="xM">Montant chaque mois</label><input id="xM" class="num" inputmode="decimal" placeholder="0" value="'+(fx?valTxt(fx.m):"")+'"></div>'+
+    '<div class="champ"><label for="xJ">Jour du mois</label><input id="xJ" type="number" inputmode="numeric" min="1" max="31" value="'+(fx?fx.jour:new Date().getDate())+'"></div>'+
+    '<div class="champ"><span class="lab">Catégorie</span><div class="choix" id="xC"></div></div>'+
+    '<div class="champ"><span class="lab">Compte</span><div class="choix">'+puceComptes(compte)+'</div></div>'+
+    '<button class="b plein large" id="xOk">Enregistrer</button>'+(neuf?'':'<button class="b large rouge" id="xSup">Supprimer</button>')+'<button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      const dessine=()=>{f.querySelector("#xC").innerHTML=puceCats(k,cat);f.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{cat=b.dataset.ca;dessine()})};
+      const typ=x=>{k=x;f.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));if(!etat.cats[k].some(c=>c.id===cat))cat=null;dessine()};
+      f.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>typ(b.dataset.k));typ(k);
+      f.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{compte=b.dataset.cp;f.querySelectorAll("[data-cp]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cp===compte))});
+      if(neuf)setTimeout(()=>f.querySelector("#xL").focus(),300);
+      f.querySelector("#xOk").onclick=()=>{
+        const lib=f.querySelector("#xL").value.trim(),m=num(f.querySelector("#xM").value),jour=Math.round(Number(f.querySelector("#xJ").value));
+        if(!lib){toast("Donne un libellé");return}
+        if(isNaN(m)||m<=0){toast("Saisis un montant");return}
+        if(!(jour>=1&&jour<=31)){toast("Le jour va de 1 à 31");return}
+        if(!cat){toast("Choisis une catégorie");return}
+        const v={type:k,lib,m,jour,cat,c:compte||null};
+        if(neuf)etat.fixes.push({id:uid(),...v});else Object.assign(fx,v);
+        sauve();ferme();rendu();toast("Dépense fixe enregistrée");setTimeout(gereFixes,150);
+      };
+      const bs=f.querySelector("#xSup");
+      if(bs)bs.onclick=()=>{ferme();setTimeout(()=>demande("Supprimer la dépense fixe « "+fx.lib+" » ? Les lignes déjà notées restent.","Supprimer",()=>{
+        etat.fixes=etat.fixes.filter(x=>x.id!==fx.id);sauve();rendu();toast("Dépense fixe supprimée")},true),120)};
+    });
+}
+
+function budget(){
+  feuille('<h2>Budget mensuel</h2><p class="doux petit" style="margin-top:-8px">Le total que tu veux dépenser au plus chaque mois, dépenses fixes comprises.</p>'+
+    '<div class="champ"><label for="bM">Montant</label><input id="bM" class="montant num" inputmode="decimal" placeholder="0" value="'+(etat.opt.budget?valTxt(etat.opt.budget):"")+'"></div>'+
+    '<button class="b plein large" id="bOk">Enregistrer</button>'+(etat.opt.budget?'<button class="b large" id="bSup">Retirer le budget</button>':'')+'<button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      setTimeout(()=>f.querySelector("#bM").focus(),300);
+      f.querySelector("#bOk").onclick=()=>{const m=num(f.querySelector("#bM").value);if(isNaN(m)||m<=0){toast("Saisis un montant");return}etat.opt.budget=m;sauve();ferme();rendu()};
+      const bs=f.querySelector("#bSup");if(bs)bs.onclick=()=>{etat.opt.budget=null;sauve();ferme();rendu()};
+    });
+}
+
+function voirCat(id,cle){
+  const ca=catDe("dep",id),ops=etat.ev.filter(e=>e.k==="dep"&&e.cat===id&&e.d.startsWith(cle)).sort((a,b)=>-tri(a,b));
+  feuille('<h2><span class="pastille" style="background:'+coul(ca)+'"></span>'+esc(ca.nom)+'</h2><p class="doux num" style="margin-top:-8px">'+eur(ops.reduce((a,e)=>a+e.m,0))+' en '+libMois(cle)+'</p>'+
+    '<div class="liste">'+ops.map(ligneOp).join("")+'</div><button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>f.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>{ferme();setTimeout(()=>formOp(etat.ev.find(e=>e.id===b.dataset.op)),120)}));
+}
+
+/* Catégories : renommer, supprimer, ajouter */
+function gereCats(){
+  const sec=(k,t)=>'<div class="champ"><span class="lab">'+t+'</span><div class="choix">'+puceCats(k,null).replace(/data-ca="/g,'data-k="'+k+'" data-ca="')+'<button data-k="'+k+'" data-ca="+">+ Ajouter</button></div></div>';
+  feuille('<h2>Catégories</h2><p class="doux petit" style="margin-top:-8px">Touche une catégorie pour la renommer ou la supprimer.</p>'+sec("dep","Dépenses")+sec("rev","Revenus")+'<button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>f.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{ferme();setTimeout(()=>editeCat(b.dataset.k,b.dataset.ca==="+"?null:b.dataset.ca),120)}));
+}
+function editeCat(k,id){
+  const ca=id?catDe(k,id):null,n=id?etat.ev.filter(e=>e.k===k&&e.cat===id).length:0;
+  const repli=k==="dep"?"divers":"autres";
+  feuille('<h2>'+(ca?"Catégorie":"Nouvelle catégorie")+'</h2><div class="champ"><label for="kN">Nom</label><input id="kN" type="text" maxlength="40" value="'+(ca?esc(ca.nom):"")+'"></div>'+
+    (ca?'<p class="doux petit">'+(n?n+" opération"+(n>1?"s":"")+" dans cette catégorie.":"Aucune opération dans cette catégorie.")+'</p>':'')+
+    '<button class="b plein large" id="kOk">Enregistrer</button>'+(ca&&id!==repli?'<button class="b large rouge" id="kSup">Supprimer</button>':'')+'<button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      setTimeout(()=>f.querySelector("#kN").focus(),300);
+      f.querySelector("#kOk").onclick=()=>{const nom=f.querySelector("#kN").value.trim();if(!nom){toast("Donne un nom");return}
+        if(ca)ca.nom=nom;else etat.cats[k].push({id:uid(),nom,co:Math.max(-1,...etat.cats[k].map(x=>x.co||0))+1});
+        sauve();ferme();rendu();setTimeout(gereCats,150)};
+      const bs=f.querySelector("#kSup");
+      if(bs)bs.onclick=()=>{ferme();setTimeout(()=>demande("Supprimer « "+ca.nom+" » ?"+(n?" Ses "+n+" opérations passeront dans « "+catDe(k,repli).nom+" ».":""),"Supprimer",()=>{
+        if(!etat.cats[k].some(x=>x.id===repli))etat.cats[k].push({id:repli,nom:k==="dep"?"Divers":"Autres revenus",co:11});
+        etat.ev.forEach(e=>{if(e.k===k&&e.cat===id)e.cat=repli});etat.fixes.forEach(x=>{if(x.type===k&&x.cat===id)x.cat=repli});
+        etat.cats[k]=etat.cats[k].filter(x=>x.id!==id);sauve();rendu();toast("Catégorie supprimée");setTimeout(gereCats,150)},true),120)};
     });
 }
 
@@ -634,12 +972,15 @@ function reglages(){
     '<div class="champ"><span class="lab">Mes données</span><p class="aide">Tout reste sur cet appareil. Exporte de temps en temps une sauvegarde : elle sert aussi à passer sur un autre appareil.'+
     (etat.opt.sauve?' Dernière sauvegarde : '+ilya(iso(new Date(etat.opt.sauve)))+'.':'')+'</p>'+
     '<div class="boutons"><button class="b" id="rExp">Exporter</button><button class="b" id="rImp">Importer</button></div></div>'+
+    '<div class="champ"><span class="lab">Dépenses</span><div class="boutons"><button class="b" id="rCat">Catégories</button><button class="b" id="rFix">Dépenses fixes</button></div></div>'+
     '<div class="champ"><span class="lab">Affichage</span><button class="b large" id="rMas">'+(etat.opt.masque?"Afficher les montants":"Masquer les montants")+'</button></div>'+
     '<div class="champ"><span class="lab">Tout recommencer</span><button class="b large rouge" id="rRaz">Effacer toutes les données</button></div>'+
     '<button class="b large" data-ferme>Fermer</button>',
     (f,ferme)=>{
       f.querySelector("#rExp").onclick=()=>{ferme();exporter()};
       f.querySelector("#rImp").onclick=()=>{ferme();setTimeout(importer,120)};
+      f.querySelector("#rCat").onclick=()=>{ferme();setTimeout(gereCats,120)};
+      f.querySelector("#rFix").onclick=()=>{ferme();setTimeout(gereFixes,120)};
       f.querySelector("#rMas").onclick=()=>{etat.opt.masque=!etat.opt.masque;sauve();ferme();rendu()};
       f.querySelector("#rRaz").onclick=()=>{ferme();setTimeout(()=>demande("Effacer tous tes comptes et leur historique sur cet appareil ? Pense à exporter avant.","Tout effacer",()=>{
         etat=vierge();sauve();rendu();toast("Données effacées");
@@ -675,6 +1016,8 @@ function importer(){
 }
 
 /* ---------- Démarrage ---------- */
+$("#nav").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{etat.opt.onglet=b.dataset.o;sauve();rendu();window.scrollTo(0,0)});
+$("#bPlus").onclick=()=>etat.opt.onglet==="dep"?formOp(null):choixCompte();
 rendu();
 let lw=innerWidth;
 addEventListener("resize",()=>{if(Math.abs(innerWidth-lw)>20&&!pile.length){lw=innerWidth;rendu()}});
