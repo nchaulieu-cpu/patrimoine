@@ -1,6 +1,6 @@
 /* Hors ligne : on essaie le réseau (pour avoir la dernière version), sinon la copie gardée.
    Aucune donnée ici : les chiffres restent dans le localStorage de l'appareil. */
-const V="patrimoine-v6";
+const V="patrimoine-v7";
 const FICHIERS=["./","index.html","manifest.webmanifest","icone-180.png","icone-192.png","icone-512.png"];
 
 self.addEventListener("install",e=>{

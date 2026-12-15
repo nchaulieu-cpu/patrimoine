@@ -15,10 +15,10 @@
 <style>
 :root{--bg:#f6f5f1;--carte:#fff;--creux:#efeee9;--ink:#15171c;--doux:#6b6f78;--trait:#e7e5df;--acc:#2f3f9e;--acc-doux:#e8eaf7;--sur:#fff;
 --plus:#1b7f52;--moins:#c2413a;--c1:#3346b0;--c2:#2a8c82;--c3:#d4961c;--c4:#a3a9b4;--c5:#a25ca8;--ombre:0 1px 2px rgba(20,22,28,.05),0 6px 20px rgba(20,22,28,.05);
---ease:cubic-bezier(.32,.72,0,1);--barre:rgba(246,245,241,.8);
+--ease:cubic-bezier(.32,.72,0,1);--barre:rgba(246,245,241,.93);
 --texte:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1014;--carte:#171a20;--creux:#1e2128;--ink:#eef0f4;--doux:#8e94a1;--trait:#262a32;--acc:#93a2ff;--acc-doux:#1f2541;--sur:#0e1014;
---barre:rgba(14,16,20,.78);--plus:#43c48a;--moins:#ff7b70;--c1:#7f8eff;--c2:#4fc2b5;--c3:#f0b94c;--c4:#6f7684;--c5:#cc8ed3;--ombre:none}}
+--barre:rgba(14,16,20,.92);--plus:#43c48a;--moins:#ff7b70;--c1:#7f8eff;--c2:#4fc2b5;--c3:#f0b94c;--c4:#6f7684;--c5:#cc8ed3;--ombre:none}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);overflow-x:hidden;max-width:100%}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-y}
@@ -69,10 +69,6 @@ border-bottom:.5px solid var(--trait);opacity:0;pointer-events:none;transition:o
 .graphe{position:relative;height:160px;margin:6px -4px 0;touch-action:pan-y}
 .graphe svg{display:block;width:100%;height:100%;overflow:visible}
 .axe{display:flex;justify-content:space-between;font-size:.78rem;color:var(--doux);margin-top:-2px}
-.decomp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-.decomp>div{background:var(--carte);border-radius:16px;padding:12px 14px;box-shadow:var(--ombre);display:flex;flex-direction:column;gap:2px}
-.decomp span{font-size:.8rem;color:var(--doux);line-height:1.25}
-.decomp b{font-size:1.08rem}
 
 /* Bandeaux */
 .info{background:var(--acc-doux);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:.92rem}
@@ -130,8 +126,8 @@ box-shadow:0 4px 12px -2px rgba(0,0,0,.22);transition:transform .3s var(--ease)}
 .cat .barre{height:6px}
 .jour{font-size:.8rem;font-weight:600;color:var(--doux);padding:12px 0 2px}
 .op{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;width:100%;text-align:left;border-bottom:1px solid var(--trait)}
-.op:active,.compte:active,.cat:active,.plan .pl:active,.duo button:active{opacity:.55}
-.op,.compte,.cat,.plan .pl,.fxl,.duo button{transition:opacity .15s}
+.op:active,.compte:active,.cat:active,.plan .pl:active,.fxl:active{opacity:.55}
+.op,.compte,.cat,.plan .pl,.fxl{transition:opacity .15s}
 .op .g{display:flex;flex-direction:column;gap:1px}
 .op .d{flex:none;font-weight:650;text-align:right}
 .choix .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
@@ -170,11 +166,6 @@ body.recule #app{transform:scale(.93);border-radius:18px;overflow:hidden;filter:
 .plan .tot{border-bottom:0;padding:14px 0 0}
 .plan .tot b{font-size:1.6rem}
 .lienb{color:var(--acc)}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
-.duo button{background:var(--creux);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;text-align:left;border:2px solid transparent;min-height:72px}
-.duo button[aria-pressed=true]{border-color:var(--acc)}
-.duo b{font-size:1.2rem;font-weight:700}
-.duo .grp{margin-top:6px;line-height:1.5}
 .fxl{display:flex;align-items:center;gap:12px;padding:9px 0;width:100%;text-align:left;border-bottom:1px solid var(--trait)}
 .fxl:active{opacity:.6}
 .fxl .g{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
@@ -213,6 +204,16 @@ html[data-sens=prec]::view-transition-new(root){animation-name:entreG}
 @keyframes entreD{from{transform:translateX(22%);opacity:0}}
 @keyframes sortD{to{transform:translateX(22%);opacity:0}}
 @keyframes entreG{from{transform:translateX(-22%);opacity:0}}
+.cotebtn{text-align:left;width:100%;gap:10px}
+.cotebtn .chevron{font-size:1.6rem;color:var(--doux);line-height:1}
+.cotebtn:active{opacity:.6}
+.jaugeb{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;margin-top:6px}
+.jaugeb .jauge{width:100%}
+.plan .sous{padding:0 0 8px 12px;font-size:.92rem;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--trait)}
+.fxl.avenir .nom,.fxl.avenir .d{opacity:.6}
+details.autredate summary{color:var(--acc);font-weight:600;font-size:.92rem;list-style:none;cursor:pointer;padding:4px 0}
+details.autredate summary::-webkit-details-marker{display:none}
+details.autredate[open] summary{margin-bottom:8px}
 .debut{background:var(--acc-doux);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .debut h2{font-size:1.1rem;font-weight:700}
 @media (prefers-reduced-motion:reduce){.feuille,.voile,.toast,#app,.b,.nav-plus,.onglet svg{transition:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
@@ -278,8 +279,10 @@ function sauve(){
 }
 function ajouteEv(e,sansSauve){e.id=e.id||uid();e.t=Date.now();etat.ev.push(e);etat.ev.sort(tri);if(!sansSauve)sauve();return e}
 /* Supprime une ligne et, pour un virement, la ligne liée sur l'autre compte. */
-function supprimeEv(id){const e=etat.ev.find(x=>x.id===id);etat.ev=etat.ev.filter(x=>x.id!==id&&!(e&&e.lie&&x.id===e.lie));sauve()}
+function supprimeEv(id){const e=etat.ev.find(x=>x.id===id);if(e&&e.fixe)saute(e);etat.ev=etat.ev.filter(x=>x.id!==id&&!(e&&e.lie&&x.id===e.lie));sauve()}
 const T=c=>TYPES[c.type]||TYPES.autre;
+/* Retient qu'une ligne fixe d'un mois a été supprimée ou déplacée, pour qu'elle ne se recompte pas toute seule */
+function saute(e){etat.sautes=etat.sautes||[];const k=e.fixe+"|"+e.d.slice(0,7);if(!etat.sautes.includes(k))etat.sautes.push(k)}
 
 /* ---------- Dates et montants ---------- */
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -411,6 +414,7 @@ function rendu(){
   const app=$("#app"),nav=$("#nav");
   if(!etat.comptes.length){nav.hidden=true;accueil(app);return}
   nav.hidden=false;
+  autoFixes();
   const o=etat.opt.onglet==="dep"?"dep":"pat";
   nav.querySelectorAll("[data-o]").forEach(b=>{if(b.dataset.o===o)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   $("#bPlus").innerHTML=ICO.plus;
@@ -436,7 +440,7 @@ function rendPat(app){
   const R={};for(const c of etat.comptes)R[c.id]=calc(c);
   const actifs=etat.comptes.filter(c=>!c.ferme);
   const total=etat.comptes.reduce((s,c)=>s+R[c.id].val,0);
-  const s=serie(),per=periode(s,etat.opt.per);
+  const s=serie(),per=periode(s,"tout");
   const aRemplir=actifs.filter(c=>!R[c.id].n);
   const d=new Date();
   let h='';
@@ -455,41 +459,18 @@ function rendPat(app){
   }else{
     h+='<p class="evol doux" id="hEvol">Saisis le solde de tes comptes pour commencer</p>';
   }
+  const plac=actifs.filter(c=>T(c).marche&&R[c.id].n&&R[c.id].gain!=null);
+  if(plac.length){const g=plac.reduce((a,c)=>a+R[c.id].gain,0),v=plac.reduce((a,c)=>a+R[c.id].ver,0);
+    h+='<p class="evol"><span class="doux">Gains de tes placements</span> <b class="num '+cls(g)+'">'+eur(g,{signe:true})+'</b> <span class="doux">'+pct(v?g/v:null)+'</span></p>'}
   if(per){
-    h+='<div class="seg" role="group" aria-label="Période">'+PER.map(p=>'<button data-per="'+p[0]+'" aria-pressed="'+(p[0]===(etat.opt.per||"tout"))+'">'+p[1]+'</button>').join("")+'</div>';
     h+='<div class="graphe" id="g" aria-label="Courbe du patrimoine"></div><div class="axe"><span>'+fd(per.deb)+'</span><span>aujourd\'hui</span></div>';
-    if(s.length>1)h+='<div class="decomp"><div><span>dont gains et pertes des placements</span><b class="num '+cls(per.dP)+'">'+eur(per.dP,{signe:true})+'</b></div>'+
-      '<div><span>dont argent ajouté ou retiré</span><b class="num">'+eur(per.dT-per.dP,{signe:true})+'</b></div></div>';
-    else h+='<p class="doux petit">La courbe se dessine au fil de tes mises à jour.</p>';
+    if(s.length<2)h+='<p class="doux petit">La courbe se dessine au fil de tes mises à jour.</p>';
   }
   h+='</section>';
 
   if(aRemplir.length)h+='<div class="info"><span>'+(aRemplir.length===1?"Un compte attend son solde de départ.":aRemplir.length+" comptes attendent leur solde de départ.")+' Touche un compte pour le saisir.</span></div>';
   if(etat.ev.length&&(!etat.opt.sauve||Date.now()-etat.opt.sauve>30*864e5))
     h+='<div class="info"><span>'+(etat.opt.sauve?"Dernière sauvegarde "+ilya(iso(new Date(etat.opt.sauve)))+".":"Aucune sauvegarde de tes données pour l'instant.")+'</span><button class="b" id="bSauve">Exporter</button></div>';
-
-  /* Gains et pertes depuis l'ouverture */
-  const plac=actifs.filter(c=>T(c).marche&&R[c.id].n);
-  const avecGain=plac.filter(c=>R[c.id].gain!=null);
-  const inter=actifs.filter(c=>T(c).interets).reduce((a,c)=>a+(R[c.id].gain||0),0);
-  if(plac.length){
-    const g=avecGain.reduce((a,c)=>a+R[c.id].gain,0),v=avecGain.reduce((a,c)=>a+R[c.id].ver,0);
-    const manque=plac.filter(c=>R[c.id].ver==null);
-    h+='<section class="carte"><h2>Gains et pertes des placements</h2>'+
-       (avecGain.length?'<div><p class="gros num '+cls(g)+'">'+eur(g,{signe:true})+' <span style="font-size:1rem;font-weight:600">'+pct(v?g/v:null)+'</span></p>'+
-       '<p class="doux petit">depuis l\'ouverture, sur '+eur(v)+' versés</p></div>':'<p class="doux">Saisis le total versé de tes placements pour voir leur gain ou leur perte.</p>')+
-       (inter>0.004?'<p class="petit">Intérêts des livrets : <b class="plus num">'+eur(inter,{signe:true})+'</b></p>':'')+
-       (manque.length&&avecGain.length?'<p class="petit doux"><span class="alerte"></span>Total versé à saisir pour '+manque.map(c=>esc(c.nom)).join(", ")+' (touche le compte, puis la ligne « Solde de départ »).</p>':'')+
-       '</section>';
-  }
-
-  /* Répartition par type */
-  const parType=ORDRE.map(k=>({k,v:actifs.filter(c=>c.type===k).reduce((a,c)=>a+Math.max(0,R[c.id].val),0)})).filter(x=>x.v>0);
-  const sommeP=parType.reduce((a,x)=>a+x.v,0);
-  if(sommeP>0){
-    h+='<section class="carte"><h2>Répartition</h2><div class="barre">'+parType.map(x=>'<i style="width:'+(x.v/sommeP*100)+'%;background:var('+TYPES[x.k].coul+')"></i>').join("")+'</div>'+
-       '<div class="leg">'+parType.map(x=>'<div class="ligne"><span><span class="pastille" style="background:var('+TYPES[x.k].coul+')"></span>'+TYPES[x.k].nom+'</span><span class="num"><span class="doux">'+FP.format(x.v/sommeP*100)+' %</span> '+eur(x.v)+'</span></div>').join("")+'</div></section>';
-  }
 
   /* Comptes */
   h+='<section class="carte"><div class="ligne"><h2>Mes comptes</h2><button class="lien" id="bAjout">Ajouter</button></div>';
@@ -647,60 +628,55 @@ function depart(c){
     });
 }
 
-/* Mise à jour courante. */
-function maj(c,genre){
-  const t=T(c),r=calc(c);
-  const courants=c.type==="courant"?[]:etat.comptes.filter(x=>x.type==="courant"&&!x.ferme&&calc(x).n);
-  const genres=t.marche?[["val","Nouvelle valeur"],["vers","Versement"],["ret","Retrait"]]:t.interets?[["val","Nouveau solde"],["int","Intérêts reçus"]]:[["val","Nouveau solde"]];
-  let g=genre||"val";
-  const TXT={
-    val:t.marche?["Valeur affichée aujourd'hui","L'écart avec la valeur précédente compte comme gain ou perte."]:["Nouveau solde","L'écart compte comme de l'argent ajouté ou retiré, pas comme un gain."],
-    vers:["Montant versé","Ajouté à la valeur et au total versé."],
-    ret:["Montant retiré","Retiré de la valeur et du total versé."],
-    int:["Intérêts reçus","Ajoutés au solde et comptés comme gain."]
-  };
-  feuille('<h2>'+esc(c.nom)+'</h2><p class="doux num" style="margin-top:-8px">Actuellement '+eur(r.val,{dec:true})+' · '+(t.marche?"valeur du ":"au ")+fd(r.der,true)+'</p>'+
-    (genres.length>1?'<div class="seg" id="fG">'+genres.map(x=>'<button data-g="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>':'')+
-    '<div class="champ"><label for="fM" id="fL"></label><input id="fM" class="montant num" inputmode="decimal" placeholder="0"><p class="aide" id="fA"></p></div>'+
+/* Mise à jour d'un compte : on tape le nouveau solde, c'est tout.
+   Pour un livret ou un placement, une case « dont argent versé » sépare l'argent ajouté du gain.
+   Livret : la case suit l'écart tant qu'on n'y touche pas (un livret bouge surtout par des virements) ;
+   ce qui dépasse compte comme intérêts. Placement : la case est vide par défaut, tout l'écart est un gain. */
+function maj(c){
+  const t=T(c),r=calc(c),courant=c.type==="courant",livret=!courant&&!t.marche;
+  const courants=courant?[]:courantsOuverts().filter(x=>calc(x).n);
+  feuille('<h2>'+esc(c.nom)+'</h2><p class="doux num" style="margin-top:-8px">Actuellement '+eur(r.val,{dec:true})+' · '+fd(r.der,true)+'</p>'+
+    '<div class="champ"><label for="fM">Nouveau solde</label><input id="fM" class="montant num" inputmode="decimal" placeholder="'+valTxt(r.val)+'"></div>'+
+    (courant?'':'<div class="champ"><label for="fV">Dont argent versé <span style="font-weight:400">(un retrait : signe moins)</span></label><input id="fV" class="num" inputmode="decimal" placeholder="0"></div>')+
     '<p class="apercu num" id="fP"></p>'+
-    (courants.length?'<div class="champ" id="fLien"><span class="lab" id="fLL"></span><div class="choix">'+courants.map(x=>'<button data-l="'+x.id+'">'+esc(x.nom)+'</button>').join("")+'<button data-l="">Aucun</button></div>'+
-      '<p class="aide">Le compte choisi bouge du même montant, dans l\'autre sens.</p></div>':'')+
-    '<div class="champ"><label for="fD">Date</label><input id="fD" type="date" max="'+auj()+'" value="'+auj()+'"></div>'+
+    (courants.length>1?'<div class="champ" id="fLien" hidden><span class="lab">Argent pris sur</span><div class="choix">'+courants.map(x=>'<button data-l="'+x.id+'">'+esc(x.nom)+'</button>').join("")+'</div></div>':'')+
+    '<details class="autredate"><summary>Autre date qu\'aujourd\'hui</summary><input id="fD" type="date" max="'+auj()+'" value="'+auj()+'"></details>'+
     '<button class="b plein large" id="fOk">Enregistrer</button><button class="b large" data-ferme>Annuler</button>',
     (f,ferme)=>{
-      const im=f.querySelector("#fM"),ap=f.querySelector("#fP");
-      let lien=courants.some(x=>x.id===etat.opt.lien)?etat.opt.lien:etat.opt.lien===""?"":(courants[0]||{}).id||"";
-      const marqueLien=()=>f.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lien));
-      f.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lien=b.dataset.l;marqueLien()});marqueLien();
-      const avecLien=()=>courants.length&&(g==="vers"||g==="ret"||(g==="val"&&!t.marche));
+      const im=f.querySelector("#fM"),iv=f.querySelector("#fV"),ap=f.querySelector("#fP"),fl=f.querySelector("#fLien");
+      let vTouche=false;
+      let lien=courants.some(x=>x.id===etat.opt.lien)?etat.opt.lien:(courants[0]||{}).id||"";
+      const marque=()=>f.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lien));
+      f.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lien=b.dataset.l;marque()});marque();
+      const verse=m=>{if(courant)return 0;if(!vTouche&&livret)return isNaN(m)?0:Math.round((m-r.val)*100)/100;const v=num(iv.value);return iv.value.trim()?v:0};
       const apercu=()=>{
-        const m=num(im.value);if(isNaN(m)){ap.innerHTML="";return}
-        const nv=g==="val"?m:g==="ret"?r.val-m:r.val+m,dv=nv-r.val;
-        ap.innerHTML='Après : <b>'+eur(nv,{dec:true})+'</b> <span class="'+cls(dv)+'">('+eur(dv,{signe:true,dec:true})+')</span>';
+        const m=num(im.value);
+        if(livret&&!vTouche)iv.value=isNaN(m)||Math.abs(m-r.val)<0.005?"":valTxt(m-r.val);
+        if(isNaN(m)){ap.innerHTML="";if(fl)fl.hidden=true;return}
+        const dv=m-r.val,v=verse(m);
+        let tx='Écart <b class="'+cls(dv)+'">'+eur(dv,{signe:true,dec:true})+'</b>';
+        if(!courant&&!isNaN(v)){const g=dv-v;
+          tx+=Math.abs(v)>0.004?' = '+eur(Math.abs(v),{dec:true})+(v>0?' versés':' retirés'):'';
+          tx+=Math.abs(g)>0.004?(Math.abs(v)>0.004?' et ':' = ')+'<b class="'+cls(g)+'">'+eur(g,{signe:true,dec:true})+'</b> '+(livret?"d'intérêts":g>0?"de gain":"de perte"):'';
+          if(courantsOuverts().length&&Math.abs(v)>0.004)tx+='<br><span class="doux">'+(v>0?"Pris sur":"Reçu sur")+' '+esc((courants.find(x=>x.id===lien)||courants[0]||{nom:"ton compte courant"}).nom)+'</span>';
+        }
+        ap.innerHTML=tx;if(fl)fl.hidden=!(Math.abs(v)>0.004);
       };
-      const choisit=x=>{g=x;f.querySelectorAll("[data-g]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g));
-        f.querySelector("#fL").textContent=TXT[g][0];f.querySelector("#fA").textContent=TXT[g][1];
-        const fl=f.querySelector("#fLien");if(fl){fl.hidden=!avecLien();f.querySelector("#fLL").textContent=g==="ret"?"Argent reçu sur":g==="vers"?"Argent pris sur":"Compte courant concerné"}
-        apercu()};
-      f.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{choisit(b.dataset.g);im.focus()});
-      choisit(g);im.oninput=apercu;
+      im.oninput=apercu;if(iv)iv.oninput=()=>{vTouche=true;apercu()};
       setTimeout(()=>im.focus(),300);
       f.querySelector("#fOk").onclick=()=>{
         const m=num(im.value),d=f.querySelector("#fD").value||auj();
-        if(isNaN(m)){toast("Saisis un montant");im.focus();return}
-        if(g!=="val"&&m<=0){toast("Saisis un montant positif");return}
-        if(g==="val"&&m<0&&c.type!=="courant"){toast("Une valeur ne peut pas être négative");return}
+        if(isNaN(m)){toast("Saisis le nouveau solde");im.focus();return}
+        if(m<0&&!courant){toast("Un solde ne peut pas être négatif");return}
+        const v=verse(m);if(isNaN(v)){toast("Le montant versé n'est pas un nombre");return}
         if(r.ouv&&d<r.ouv.d){toast("La date doit suivre le solde de départ ("+fd(r.ouv.d,true)+")");return}
         const avant=calc(c,d).val;
-        const e=ajouteEv({c:c.id,k:g,d,m},true);
-        if(avecLien()&&lien){
-          const delta=g==="vers"?-m:g==="ret"?m:-(m-avant);
-          if(Math.abs(delta)>0.004){
-            const l=ajouteEv({c:lien,k:"mvt",d,m:Math.round(delta*100)/100,lib:(delta<0?"Vers ":"Depuis ")+c.nom,lie:e.id},true);
-            e.lie=l.id;
-          }
+        if(Math.abs(v)>0.004){
+          const e=ajouteEv({c:c.id,k:v>0?"vers":"ret",d,m:Math.abs(v)},true);
+          if(lien){const l=ajouteEv({c:lien,k:"mvt",d,m:-v,lib:(v>0?"Vers ":"Depuis ")+c.nom,lie:e.id},true);e.lie=l.id;etat.opt.lien=lien}
         }
-        if(avecLien())etat.opt.lien=lien;
+        if(courant||t.marche)ajouteEv({c:c.id,k:"val",d,m},true);
+        else{const g=Math.round((m-avant-v)*100)/100;if(Math.abs(g)>0.004)ajouteEv({c:c.id,k:"int",d,m:g},true)}
         sauve();ferme();rendu();
         toast(c.nom.length>28?"Enregistré":c.nom+" : "+eur(calc(c).val));
       };
@@ -826,17 +802,10 @@ function bilanMois(cle){
   return{ops,dep,rev,parCat,cote,patri};
 }
 const actif=(f,cle)=>(!f.des||cle>=f.des)&&(!f.fin||cle<=f.fin);
-function etatFixes(cle){
-  const cur=mc(auj()),jour=new Date().getDate();
-  const notes=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
-  const actifs=etat.fixes.filter(f=>actif(f,cle)),libres=actifs.filter(f=>!notes.has(f.id));
-  return{total:actifs.length,notes:actifs.length-libres.length,aNoter:libres.filter(f=>cle<cur||(cle===cur&&f.jour<=jour)),aVenir:cle>cur?libres:cle===cur?libres.filter(f=>f.jour>jour):[]};
-}
 const moisCourt=cle=>MOIS[Number(cle.slice(5))-1]+" "+cle.slice(0,4);
 const periodeFixe=f=>(f.des?" · dès "+moisCourt(f.des):"")+(f.fin?" · jusqu'en "+moisCourt(f.fin):"");
 const net=l=>l.reduce((a,f)=>a+(f.type==="rev"?f.m:-f.m),0);
 
-let filtreFx="tout";
 /* Regroupe les entrées par personne : « Alex : part du loyer » va dans « Alex » ;
    un libellé sans préfixe qui contient un nom de groupe (« Argent de poche des parents ») y va aussi. */
 function groupesEntrees(liste){
@@ -858,119 +827,137 @@ function planMois(cle){
   return{fx,entrees:entrees+autres,fixes:entrees,autres,sorties,budget,cote:entrees+autres-sorties-budget};
 }
 
+/* Dépenses et revenus fixes : ils se comptent tout seuls le jour où ils tombent, à partir du mois de début du suivi.
+   Une ligne supprimée par Nicolas est retenue dans etat.sautes pour ne pas revenir. Avant le solde de départ du
+   compte, la ligne est comptée dans les dépenses du mois mais sans toucher au solde (il l'inclut déjà). */
+function autoFixes(){
+  const deb=etat.opt.debut;if(!deb||!etat.fixes.length)return 0;
+  const sautes=etat.sautes||[],today=auj(),cur=mc(today);let n=0;
+  for(let cle=deb;cle<=cur;cle=decal(cle,1)){
+    const nj=nbJours(cle),deja=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
+    for(const fx of etat.fixes){
+      if(!actif(fx,cle)||deja.has(fx.id)||sautes.includes(fx.id+"|"+cle))continue;
+      const d=cle+"-"+String(Math.min(fx.jour,nj)).padStart(2,"0");if(d>today)continue;
+      const cp=etat.comptes.find(x=>x.id===fx.c),o=cp&&calc(cp).ouv;
+      ajouteEv({k:fx.type,c:o&&o.d<d?fx.c:null,d,m:fx.m,cat:fx.cat,lib:fx.lib,fixe:fx.id},true);n++;
+    }
+  }
+  if(n)sauve();
+  return n;
+}
+const fixesAVenir=cle=>{
+  const cur=mc(auj()),j=new Date().getDate();if(cle<cur)return[];
+  const deja=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
+  return etat.fixes.filter(f=>actif(f,cle)&&!deja.has(f.id)&&(cle>cur||f.jour>j)).sort((a,b)=>a.jour-b.jour||(a.type==="rev"?-1:1));
+};
+
+let voirAVenir=false;
 function rendDep(app){
-  const cur=mc(auj()),deb=etat.opt.debut||null,max=deb&&deb>decal(cur,1)?deb:decal(cur,1);let cle=moisVu&&moisVu<=max?moisVu:(deb&&cur<deb?deb:cur);if(deb&&cle<deb)cle=deb;moisVu=cle;
-  const B=bilanMois(cle),P=planMois(cle),F=etatFixes(cle),j=new Date().getDate(),enCours=cle===cur,futur=cle>cur;
-  const nomM=MOISL[Number(cle.slice(5))-1];
+  const cur=mc(auj()),deb=etat.opt.debut||null,max=deb&&deb>decal(cur,1)?deb:decal(cur,1);
+  let cle=moisVu&&moisVu<=max?moisVu:(deb&&cur<deb?deb:cur);if(deb&&cle<deb)cle=deb;moisVu=cle;
+  const B=bilanMois(cle),P=planMois(cle),enCours=cle===cur,futur=cle>cur;
+  const nomM=MOISL[Number(cle.slice(5))-1],j=new Date().getDate(),nj=nbJours(cle);
   const quotidien=B.ops.filter(e=>e.k==="dep"&&!e.fixe).reduce((a,e)=>a+e.m,0);
   let h='<header class="tete"><p class="titre">Dépenses</p><div class="moisnav"><button id="mP" aria-label="Mois précédent" '+(deb&&cle<=deb?"disabled":"")+'>‹</button>'+
     '<span style="font-weight:600;min-width:7.5em;text-align:center">'+libMois(cle)+'</span><button id="mS" aria-label="Mois suivant" '+(cle>=max?"disabled":"")+'>›</button></div></header>';
 
-  /* 0. Première fois : à partir de quel mois suivre le quotidien */
+  /* Première fois : à partir de quel mois suivre le quotidien */
   if(!deb){const proch=decal(cur,1);
-    h+='<section class="debut"><h2>À partir de quand suis-tu ton quotidien ici ?</h2><p class="doux petit">Les mois d\'avant ne s\'afficheront pas dans cet onglet. Tu pourras changer ce choix dans les réglages.</p>'+
+    h+='<section class="debut"><h2>À partir de quand suis-tu ton quotidien ici ?</h2><p class="doux petit">Les mois d\'avant ne s\'afficheront pas. Tes dépenses et revenus fixes se compteront tout seuls à partir de ce mois.</p>'+
       '<div class="boutons"><button class="b" data-deb="'+cur+'">En '+MOISL[Number(cur.slice(5))-1]+'</button><button class="b plein" data-deb="'+proch+'">Dès '+MOISL[Number(proch.slice(5))-1]+'</button></div></section>';}
-  /* 1. Le plan du mois */
-  h+='<section class="carte plan"><h2>Le plan de '+nomM+(futur?' <span class="doux petit" style="font-weight:500">· à venir</span>':'')+'</h2>'+(futur&&cle===deb?'<p class="doux petit" style="margin-top:-8px">Ton suivi commence le 1er '+nomM+'.</p>':'')+'<div>'+
-    '<button class="ligne pl" data-fil="rev"><span>Entrées du mois'+(P.autres>0.004?'<br><span class="doux petit">dont '+eur(P.autres)+' reçus en plus</span>':'')+'</span><b class="num plus">'+eur(P.entrees,{signe:true,dec:true})+'</b></button>'+
-    '<button class="ligne pl" data-fil="dep"><span>Prélèvements fixes</span><b class="num">'+eur(-P.sorties,{signe:true,dec:true})+'</b></button>'+
-    '<button class="ligne pl" id="bBud"><span>Budget du quotidien<br><span class="doux petit">courses, sorties, imprévus</span></span>'+
-      (P.budget?'<b class="num">'+eur(-P.budget,{signe:true,dec:true})+'</b>':'<b class="lienb">À fixer</b>')+'</button>'+
-    '<div class="ligne pl tot"><span style="font-weight:650">'+(P.cote>=0?"À mettre de côté":"Il manque")+'</span><b class="gros num '+(P.cote>=0?"":"moins")+'">'+eur(Math.abs(P.cote),{dec:true})+'</b></div></div>';
-  if(P.cote>0&&!futur){
-    const fait=Math.max(0,B.cote),part=Math.min(100,fait/P.cote*100);
-    h+='<div><div class="jauge"><i style="width:'+part+'%;background:var(--plus)"></i></div>'+
-       '<p class="petit" style="margin-top:6px"><b class="num">'+eur(B.cote)+'</b> <span class="doux">déjà mis de côté sur tes livrets et placements'+(fait>=P.cote?" : objectif atteint":"")+'</span></p></div>';
-  }
-  h+='</section>';
 
-  /* 2. Ce mois-ci */
-  if(!futur){h+='<section class="carte"><h2>'+(enCours?"Ce mois-ci":"En "+nomM)+'</h2>';
-  if(P.budget){
+  /* 1. Ce qu'il reste à dépenser */
+  h+='<section class="hero">';
+  if(futur){
+    h+='<p class="doux">'+(cle===deb?"Ton suivi commence le 1er "+nomM:"Le mois de "+nomM+" n\'a pas commencé")+'</p>'+
+       (P.budget?'<p class="total num">'+eur(P.budget)+'</p><p class="doux">à dépenser au quotidien en '+nomM+'</p>':'<button class="b" id="bBud" style="align-self:flex-start">Fixer mon budget du quotidien</button>');
+  }else if(P.budget){
     const reste=P.budget-quotidien,part=Math.min(100,quotidien/P.budget*100);
-    h+='<div><p class="doux petit">Dépensé au quotidien</p><p><b class="gros num">'+eur(quotidien)+'</b> <span class="doux">sur '+eur(P.budget)+'</span></p>'+
-       '<div class="jauge" style="margin-top:8px"><i style="width:'+part+'%;'+(reste<0?"background:var(--moins)":"")+'"></i></div>'+
-       '<p class="petit" style="margin-top:6px">'+(reste<0?'<b class="moins">Budget dépassé de '+eur(-reste)+'</b>':'<b>Reste '+eur(reste)+'</b>'+(enCours?' <span class="doux">pour '+(nbJours(cle)-j+1)+' jours</span>':''))+'</p></div>';
-  }else h+='<div class="ligne"><span>Dépensé au quotidien</span><b class="num">'+eur(quotidien)+'</b></div>';
-  h+='<p class="petit doux">Toutes dépenses comprises : '+eur(B.dep)+' · revenus reçus : '+eur(B.rev)+'</p></section>';}
-
-  /* 3. Calendrier des fixes */
-  h+='<section class="carte" style="gap:12px"><div class="ligne"><h2>Calendrier des fixes</h2><button class="lien" id="bFix">'+(etat.fixes.length?"Gérer":"Ajouter")+'</button></div>';
-  if(!P.fx.length)h+='<p class="doux petit">Abonnements, crédit, salaire, remboursements : enregistre-les une fois, ils apparaîtront ici chaque mois, à leur date.</p>';
-  else{
-    const deps=P.fx.filter(f=>f.type==="dep"),revs=P.fx.filter(f=>f.type==="rev");
-    h+='<div class="duo"><button data-fil="dep" aria-pressed="'+(filtreFx==="dep")+'"><span class="doux petit">Prélèvements · '+deps.length+'</span><b class="num">'+eur(-P.sorties,{signe:true,dec:true})+'</b></button>'+
-       '<button data-fil="rev" aria-pressed="'+(filtreFx==="rev")+'"><span class="doux petit">Entrées · '+revs.length+'</span><b class="num plus">'+eur(P.fixes,{signe:true,dec:true})+'</b>'+
-       '<span class="petit doux grp">'+groupesEntrees(revs).map(([n,v])=>esc(n)+' '+eur(v)).join('<br>')+'</span></button></div>';
-    if(F.aNoter.length)h+='<button class="b plein large" id="bNote">Valider '+(F.aNoter.length===1?"la ligne passée":"les "+F.aNoter.length+" lignes passées")+' ('+eur(net(F.aNoter),{signe:true})+')</button>'+
-      '<p class="doux petit" style="margin-top:-6px">Elles passent alors dans tes opérations et font bouger le solde du compte.</p>';
-    const notes=new Set(etat.ev.filter(e=>e.fixe&&e.d.startsWith(cle)).map(e=>e.fixe));
-    const liste=P.fx.filter(f=>filtreFx==="tout"||f.type===filtreFx).sort((a,b)=>a.jour-b.jour||(a.type==="rev"?-1:1)||b.m-a.m);
-    if(filtreFx!=="tout")h+='<button class="lien" data-fil="tout" style="align-self:flex-start;padding:0;min-height:30px">Tout afficher</button>';
-    h+='<div>';let marque=!enCours;
-    for(const f of liste){
-      if(!marque&&f.jour>j){marque=true;h+='<p class="auj"><span>Aujourd\'hui, '+j+(j===1?"er":"")+' '+nomM+'</span></p>'}
-      const fait=notes.has(f.id),passe=!futur&&(!enCours||f.jour<=j);
-      const etatL=fait?'<span class="ok">✓ noté</span>':passe?'<span class="alerte"></span>à valider':'à venir';
-      h+='<button class="fxl'+(fait?" fait":"")+'" data-fxr="'+f.id+'"><span class="jr'+(f.type==="rev"?" rev":"")+'">'+Math.min(f.jour,nbJours(cle))+'</span>'+
-         '<span class="g"><span class="nom">'+esc(f.lib)+'</span><span class="doux petit">'+etatL+'</span></span>'+
-         '<span class="d num '+(f.type==="rev"?"plus":"")+'">'+eur(f.type==="rev"?f.m:-f.m,{signe:true,dec:true})+'</span></button>';
-    }
-    if(!marque)h+='<p class="auj"><span>Aujourd\'hui, '+j+(j===1?"er":"")+' '+nomM+'</span></p>';
-    h+='</div>';
+    h+='<p class="doux">'+(reste<0?"Budget dépassé de":enCours?"Il te reste":"Il est resté")+'</p>'+
+       '<p class="total num '+(reste<0?"moins":"")+'">'+eur(Math.abs(reste))+'</p>'+
+       '<button class="jaugeb" id="bBud" aria-label="Modifier le budget du quotidien"><span class="jauge"><i style="width:'+part+'%;'+(reste<0?"background:var(--moins)":"")+'"></i></span>'+
+       '<span class="doux petit num">'+eur(quotidien)+' dépensés sur '+eur(P.budget)+(enCours?' · '+(nj-j+1)+' jour'+(nj-j+1>1?"s":"")+' restant'+(nj-j+1>1?"s":""):'')+'</span></button>';
+  }else{
+    h+='<p class="doux">Dépensé au quotidien</p><p class="total num">'+eur(quotidien)+'</p>'+
+       '<button class="b" id="bBud" style="align-self:flex-start">Fixer mon budget du quotidien</button>';
   }
   h+='</section>';
 
-  /* 4. Par catégorie */
-  const cats=Object.entries(B.parCat).sort((a,b)=>b[1]-a[1]);
-  if(cats.length){
-    const mx=cats[0][1];
-    h+='<section class="carte" style="gap:4px"><h2 style="margin-bottom:6px">Dépenses par catégorie</h2>'+cats.map(([id,v])=>{const ca=catDe("dep",id);
-      return'<button class="cat" data-cat="'+esc(id)+'"><span class="ligne" style="width:100%"><span><span class="pastille" style="background:'+coul(ca)+'"></span>'+esc(ca.nom)+'</span>'+
-      '<span class="num"><span class="doux petit">'+FP.format(v/B.dep*100)+' %</span> '+eur(v)+'</span></span><span class="barre" style="width:100%"><i style="width:'+(v/mx*100)+'%;background:'+coul(ca)+'"></i></span></button>'}).join("")+'</section>';
-  }
+  /* 2. Ce qu'il faut mettre de côté (détail derrière un toucher) */
+  h+='<button class="carte cotebtn" id="bPlan"><span class="ligne" style="width:100%"><span><span class="doux petit">'+(P.cote>=0?"À mettre de côté":"Il manque")+' en '+nomM+'</span><br>'+
+     '<b class="gros num '+(P.cote<0?"moins":"")+'">'+eur(Math.abs(P.cote))+'</b></span><span class="chevron" aria-hidden="true">›</span></span>'+
+     (!futur&&P.cote>0&&B.cote>0.004?'<span class="jauge" style="width:100%"><i style="width:'+Math.min(100,B.cote/P.cote*100)+'%;background:var(--plus)"></i></span><span class="doux petit num">'+eur(B.cote)+' déjà mis de côté</span>':'')+
+     '</button>';
 
-  /* 5. Opérations du mois */
-  h+='<section class="carte" style="gap:0"><div class="ligne"><h2>Opérations</h2><button class="lien" id="bAjOp">Ajouter</button></div>';
-  if(!B.ops.length)h+='<p class="doux petit" style="padding:8px 0">Aucune opération en '+nomM+'. Touche + pour noter une dépense ou un revenu.</p>';
-  else{
+  /* 3. Le mois : ce qui arrive, puis ce qui est passé, par date */
+  const aVenir=fixesAVenir(cle);
+  h+='<section class="carte" style="gap:0">';
+  if(aVenir.length){
+    h+='<p class="jour" style="padding-top:0">À venir</p>';
+    const vus=futur||voirAVenir||aVenir.length<=4?aVenir:aVenir.slice(0,3);
+    for(const f of vus)h+='<button class="fxl avenir" data-fxr="'+f.id+'"><span class="jr'+(f.type==="rev"?" rev":"")+'">'+Math.min(f.jour,nj)+'</span>'+
+      '<span class="g"><span class="nom">'+esc(f.lib)+'</span><span class="doux petit">'+esc(catDe(f.type,f.cat).nom)+'</span></span>'+
+      '<span class="d num '+(f.type==="rev"?"plus":"")+'">'+eur(f.type==="rev"?f.m:-f.m,{signe:true,dec:true})+'</span></button>';
+    if(vus.length<aVenir.length)h+='<button class="lien" id="bAVenir" style="align-self:flex-start">Voir les '+(aVenir.length-vus.length)+' autres à venir</button>';
+  }
+  if(B.ops.length){
     const ops=B.ops.slice().sort((a,b)=>-tri(a,b));let jr=null;
     for(const e of ops){if(e.d!==jr){jr=e.d;h+='<p class="jour">'+jourLib(e.d)+'</p>'}h+=ligneOp(e)}
-  }
+  }else if(!aVenir.length)h+='<p class="doux petit" style="padding:4px 0">Rien en '+nomM+' pour l\'instant. Touche + pour noter une dépense.</p>';
   h+='</section>';
+  if(B.dep>0)h+='<button class="lien" id="bCats" style="align-self:center">Voir les dépenses par catégorie</button>';
   app.innerHTML=h;
 
   $("#mP").onclick=()=>transition(()=>{moisVu=decal(cle,-1);rendu()},"prec");
   $("#mS").onclick=()=>transition(()=>{moisVu=decal(cle,1);rendu()},"suiv");
   app.querySelectorAll("[data-deb]").forEach(b=>b.onclick=()=>{etat.opt.debut=b.dataset.deb;moisVu=null;sauve();rendu();toast("Suivi à partir de "+libMois(b.dataset.deb))});
-  $("#bBud").onclick=budget;
-  $("#bFix").onclick=()=>etat.fixes.length?gereFixes():formFixe(null);
-  const bn=$("#bNote");if(bn)bn.onclick=()=>noteFixes(cle,F.aNoter);
-  $("#bAjOp").onclick=()=>formOp(null);
-  app.querySelectorAll("[data-fil]").forEach(b=>b.onclick=()=>{
-    const v=b.dataset.fil;filtreFx=filtreFx===v?"tout":v;rendu();
-    const c=$(".duo");if(c&&v!=="tout")c.scrollIntoView({block:"start",behavior:"smooth"});
-  });
+  const bb=$("#bBud");if(bb)bb.onclick=budget;
+  $("#bPlan").onclick=()=>planFeuille(cle);
+  const bc=$("#bCats");if(bc)bc.onclick=()=>parCats(cle,B);
+  const bv=$("#bAVenir");if(bv)bv.onclick=()=>{voirAVenir=true;rendu()};
   app.querySelectorAll("[data-fxr]").forEach(b=>b.onclick=()=>ficheFixe(etat.fixes.find(f=>f.id===b.dataset.fxr),cle));
   app.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>formOp(etat.ev.find(e=>e.id===b.dataset.op)));
-  app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>voirCat(b.dataset.cat,cle));
 }
 
-/* Fiche d'une ligne du calendrier : la noter pour ce mois, voir la ligne notée, ou modifier la dépense fixe. */
+/* Le détail du plan du mois */
+function planFeuille(cle){
+  const P=planMois(cle),B=bilanMois(cle),nomM=MOISL[Number(cle.slice(5))-1];
+  const revs=P.fx.filter(f=>f.type==="rev"),grp=groupesEntrees(revs);
+  feuille('<h2>Le plan de '+nomM+'</h2>'+
+    '<div class="plan">'+
+      '<div class="ligne pl"><span>Entrées'+(P.autres>0.004?'<br><span class="doux petit">dont '+eur(P.autres)+' reçus en plus des fixes</span>':'')+'</span><b class="num plus">'+eur(P.entrees,{signe:true,dec:true})+'</b></div>'+
+      (grp.length?'<div class="sous">'+grp.map(([n,v])=>'<div class="ligne"><span class="doux">'+esc(n)+'</span><span class="num doux">'+eur(v,{dec:true})+'</span></div>').join("")+'</div>':'')+
+      '<div class="ligne pl"><span>Prélèvements fixes</span><b class="num">'+eur(-P.sorties,{signe:true,dec:true})+'</b></div>'+
+      '<button class="ligne pl" id="pBud"><span>Budget du quotidien</span>'+(P.budget?'<b class="num">'+eur(-P.budget,{signe:true,dec:true})+'</b>':'<b class="lienb">À fixer</b>')+'</button>'+
+      '<div class="ligne pl tot"><span style="font-weight:650">'+(P.cote>=0?"À mettre de côté":"Il manque")+'</span><b class="num '+(P.cote<0?"moins":"")+'">'+eur(Math.abs(P.cote),{dec:true})+'</b></div>'+
+    '</div>'+
+    (B.cote>0.004?'<p class="petit"><b class="num plus">'+eur(B.cote)+'</b> <span class="doux">déjà mis de côté sur tes livrets et placements ce mois-ci.</span></p>':'')+
+    '<p class="aide">Pour mettre de côté, mets à jour ton livret ou ton placement dans l\'onglet Patrimoine : l\'argent est pris sur ton compte courant.</p>'+
+    '<button class="b large" id="pFix">Mes dépenses et revenus fixes</button><button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>{
+      f.querySelector("#pBud").onclick=()=>{ferme();setTimeout(budget,120)};
+      f.querySelector("#pFix").onclick=()=>{ferme();setTimeout(gereFixes,120)};
+    });
+}
+
+function parCats(cle,B){
+  const cats=Object.entries(B.parCat).sort((a,b)=>b[1]-a[1]),mx=cats.length?cats[0][1]:1;
+  feuille('<h2>Par catégorie</h2><p class="doux num" style="margin-top:-8px">'+eur(B.dep)+' dépensés en '+libMois(cle)+'</p><div>'+cats.map(([id,v])=>{const ca=catDe("dep",id);
+      return'<button class="cat" data-cat="'+esc(id)+'"><span class="ligne" style="width:100%"><span><span class="pastille" style="background:'+coul(ca)+'"></span>'+esc(ca.nom)+'</span>'+
+      '<span class="num"><span class="doux petit">'+FP.format(v/B.dep*100)+' %</span> '+eur(v)+'</span></span><span class="barre" style="width:100%"><i style="width:'+(v/mx*100)+'%;background:'+coul(ca)+'"></i></span></button>'}).join("")+'</div>'+
+    '<button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>f.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{ferme();setTimeout(()=>voirCat(b.dataset.cat,cle),120)}));
+}
+
+/* Fiche d'une dépense fixe vue depuis le mois */
 function ficheFixe(fx,cle){
   const ca=catDe(fx.type,fx.cat),cp=etat.comptes.find(x=>x.id===fx.c);
-  const e=etat.ev.find(x=>x.fixe===fx.id&&x.d.startsWith(cle));
-  const jour=Math.min(fx.jour,nbJours(cle)),date=cle+"-"+String(jour).padStart(2,"0"),futur=date>auj();
+  const jour=Math.min(fx.jour,nbJours(cle));
   feuille('<h2>'+esc(fx.lib)+'</h2><p class="doux" style="margin-top:-8px">'+(fx.type==="rev"?"Entrée":"Prélèvement")+' le '+jour+(jour===1?"er":"")+' de chaque mois'+periodeFixe(fx)+'</p>'+
     '<div class="stats"><div><span>Montant</span><b class="num '+(fx.type==="rev"?"plus":"")+'">'+eur(fx.type==="rev"?fx.m:-fx.m,{signe:true,dec:true})+'</b></div><div><span>Catégorie</span><b>'+esc(ca.nom)+'</b></div><div><span>Compte</span><b>'+(cp?esc(cp.nom):"aucun")+'</b></div></div>'+
-    (e?'<p>✓ Noté le '+fd(e.d,true)+' pour '+eur(e.m,{dec:true})+'.</p><button class="b large" id="ffVoir">Voir ou corriger la ligne notée</button>'
-      :futur?'<p class="doux">Pas encore passé ce mois-ci.</p>':'<button class="b plein large" id="ffNote">Noter pour '+libMois(cle)+'</button>')+
-    '<button class="b large" id="ffMod">Modifier la dépense fixe</button><button class="b large" data-ferme>Fermer</button>',
-    (f,ferme)=>{
-      const bn=f.querySelector("#ffNote");if(bn)bn.onclick=()=>{ferme();noteFixes(cle,[fx])};
-      const bv=f.querySelector("#ffVoir");if(bv)bv.onclick=()=>{ferme();setTimeout(()=>formOp(e),120)};
-      f.querySelector("#ffMod").onclick=()=>{ferme();setTimeout(()=>formFixe(fx),120)};
-    });
+    '<p class="doux petit">Elle se comptera toute seule le '+jour+(jour===1?"er":"")+' '+MOISL[Number(cle.slice(5))-1]+'. Si le montant change ce mois-là, touche la ligne pour le corriger.</p>'+
+    '<button class="b large" id="ffMod">Modifier cette dépense fixe</button><button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>{f.querySelector("#ffMod").onclick=()=>{ferme();setTimeout(()=>formFixe(fx),120)}});
 }
 
 function ligneOp(e){
@@ -1020,7 +1007,7 @@ function formOp(e,preset){
         if(neuf){
           const ev=ajouteEv({k,c:compte||null,d,m,cat},true);if(lib)ev.lib=lib;
           if(f.querySelector("#oFx").checked){const fx={id:uid(),type:k,lib:lib||catDe(k,cat).nom,m,cat,c:compte||null,jour:Number(d.slice(8))};etat.fixes.push(fx);ev.fixe=fx.id}
-        }else{Object.assign(e,{k,c:compte||null,d,m,cat});if(lib)e.lib=lib;else delete e.lib;etat.ev.sort(tri)}
+        }else{if(e.fixe&&mc(d)!==e.d.slice(0,7))saute(e);Object.assign(e,{k,c:compte||null,d,m,cat});if(lib)e.lib=lib;else delete e.lib;etat.ev.sort(tri)}
         etat.opt.compteOp=compte;etat.opt.onglet="dep";sauve();ferme();
         moisVu=mc(d);rendu();toast((k==="dep"?"Dépense":"Revenu")+" de "+eur(m)+" noté"+(k==="dep"?"e":""));
       };
@@ -1029,15 +1016,10 @@ function formOp(e,preset){
     });
 }
 
-function noteFixes(cle,liste){
-  const n=nbJours(cle);
-  for(const fx of liste)ajouteEv({k:fx.type,c:fx.c||null,d:cle+"-"+String(Math.min(fx.jour,n)).padStart(2,"0"),m:fx.m,cat:fx.cat,lib:fx.lib,fixe:fx.id},true);
-  sauve();rendu();toast(liste.length===1?"1 opération notée":liste.length+" opérations notées");
-}
 
 function gereFixes(){
   const tri2=etat.fixes.slice().sort((a,b)=>a.jour-b.jour);
-  feuille('<h2>Dépenses fixes</h2><p class="doux petit" style="margin-top:-8px">Elles reviennent chaque mois. Le bouton « Noter » de l\'onglet Dépenses les ajoute à leur date.</p>'+
+  feuille('<h2>Dépenses fixes</h2><p class="doux petit" style="margin-top:-8px">Elles se comptent toutes seules chaque mois, à leur date, dans l\'onglet Dépenses.</p>'+
     (tri2.length?'<div class="liste">'+tri2.map(fx=>{const ca=catDe(fx.type,fx.cat),cp=etat.comptes.find(x=>x.id===fx.c);
       return'<button class="op" data-fx="'+fx.id+'"><span class="g"><span style="font-weight:600">'+esc(fx.lib)+'</span><span class="doux petit">le '+fx.jour+' · '+esc(ca.nom)+(cp?" · "+esc(cp.nom):"")+periodeFixe(fx)+'</span></span>'+
       '<span class="d num '+(fx.type==="rev"?"plus":"")+'">'+eur(fx.type==="rev"?fx.m:-fx.m,{signe:true,dec:true})+'</span></button>'}).join("")+'</div>'+
