@@ -206,6 +206,19 @@ body.recule #app{transform:scale(.93);border-radius:18px;overflow:hidden;filter:
 .liste{display:flex;flex-direction:column;background:var(--carte);border-radius:16px;box-shadow:var(--ombre);padding:0 16px}
 .liste>*{border-bottom:1px solid var(--trait)}
 .liste>*:last-child{border-bottom:0}
+.mini{display:block;font-size:.78rem;color:var(--doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+.mini b{font-weight:600;color:var(--ink)}
+.mini b.plus{color:var(--plus)}
+.compte .g{min-width:0}
+.hm{background:var(--carte);border-radius:16px;box-shadow:var(--ombre);padding:0 16px;margin-bottom:8px}
+.hm>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;cursor:pointer}
+.hm>summary::-webkit-details-marker{display:none}
+.hm>summary .g{display:flex;flex-direction:column}
+.hm>summary .d{display:flex;align-items:center;gap:10px}
+.hm .chev{font-style:normal;color:var(--doux);font-size:1.2rem;transition:transform .2s}
+.hm[open]>summary .chev{transform:rotate(90deg)}
+.hm>.liste{box-shadow:none;padding:0;border-top:1px solid var(--trait);border-radius:0}
+.ha>.hm{box-shadow:none;padding:0;border-top:1px solid var(--trait);border-radius:0;margin:0}
 .hist{display:flex;justify-content:space-between;gap:10px;padding:11px 0;width:100%;text-align:left;font-size:.95rem}
 .plan .pl{padding:10px 0;border-bottom:1px solid var(--trait);width:100%;text-align:left;font-size:.98rem;line-height:1.3}
 .plan .pl b{flex:none;font-weight:650}
@@ -334,7 +347,7 @@ const CATS={
 const CC=["#5b6ee1","#2fa59a","#e0a21f","#e0605a","#9a6fd6","#3b9be0","#d9679f","#6fa84a","#cf8a3c","#27b3b8","#b89a3e","#8a93a3","#c0504d","#4f7fb8"];
 
 /* ---------- Données ---------- */
-const APPV=13;
+const APPV=14;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const tri=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0);
 function catsDefaut(){const o={};for(const t in CATS)o[t]=CATS[t].map((x,i)=>({id:x[0],nom:x[1],co:i}));return o}
@@ -653,7 +666,11 @@ function ligneCompte(c,r){
     else if(t.interets&&r.gain>0.004)g='<span class="petit num plus">'+eur(r.gain,{signe:true})+' d\'intérêts</span>';
     droite='<span class="val num">'+eur(r.val)+'</span>'+g;
   }
-  return'<button class="compte" data-compte="'+c.id+'"><span class="g"><span class="nom">'+esc(c.nom)+'</span>'+sous+'</span><span class="d">'+droite+'</span></button>';
+  let mini='';
+  if(r.n){const lim=new Date();lim.setDate(lim.getDate()-30);const l=iso(lim),rec=lignesDe(c).filter(e=>e.k!=="ouv"&&e.d>=l);
+    mini=rec.slice(0,2).map(e=>{const m=montantEv(e);return'<span class="mini"><b class="num '+(m>0?"plus":"")+'">'+(m==null?eur(e.m):eur(m,{signe:true,dec:true}))+'</b> '+esc(m==null?"nouvelle valeur":titreEv(e))+' · '+fd(e.d)+'</span>'}).join("")+
+      (rec.length>2?'<span class="mini">et '+(rec.length-2)+' autre'+(rec.length>3?"s":"")+' sur 30 jours</span>':'');}
+  return'<button class="compte" data-compte="'+c.id+'"><span class="g"><span class="nom">'+esc(c.nom)+'</span>'+sous+mini+'</span><span class="d">'+droite+'</span></button>';
 }
 
 /* Courbe en SVG, avec lecture au doigt. */
@@ -965,7 +982,7 @@ function editeObjectif(o){
 
 /* ---------- Détail d'un compte ---------- */
 function detail(c,tout){
-  const t=T(c),r=calc(c),tous=etat.ev.filter(e=>e.c===c.id).slice().reverse(),evs=tous.slice(0,tout?tous.length:40);
+  const t=T(c),r=calc(c),tous=lignesDe(c);
   let st='<div class="stats">';
   st+='<div><span>'+(t.marche?"Valeur":"Solde")+'</span><b class="num">'+eur(r.val)+'</b></div>';
   if(t.marche){
@@ -980,17 +997,12 @@ function detail(c,tout){
   feuille('<div class="ligne"><div><h2>'+esc(c.nom)+'</h2><p class="doux petit">'+t.long+(c.ferme?" · fermé":"")+'</p></div><button class="lien" id="dMod">Modifier</button></div>'+st+
     (s.length>1?'<div class="graphe" id="dG" style="height:120px"></div><div class="axe"><span>'+fd(s[0].d)+'</span><span>'+fd(s[s.length-1].d)+'</span></div>':'')+
     (c.ferme?'':'<button class="b plein large" id="dMaj">Mettre à jour</button>')+
-    '<div class="champ"><span class="lab">Historique</span><div class="liste">'+evs.map(e=>
-      '<button class="hist" data-e="'+e.id+'"><span><span>'+esc(titreEv(e))+'</span><br><span class="doux petit">'+fd(e.d,true)+'</span></span><span class="num" style="text-align:right">'+
-      (e.k==="vers"||e.k==="int"||e.k==="rev"||(e.k==="mvt"&&e.m>0)?'<span class="plus">'+eur(Math.abs(e.m),{signe:true,dec:true})+'</span>':e.k==="ret"||e.k==="dep"||e.k==="mvt"?eur(-Math.abs(e.m),{signe:true,dec:true}):eur(e.m,{dec:true}))+
-      (e.k==="ouv"&&e.v!=null?'<br><span class="doux petit">versé '+eur(e.v)+'</span>':'')+'</span></button>').join("")+'</div>'+
-    (tous.length>evs.length?'<button class="lien" id="dTout">Afficher les '+tous.length+' lignes</button>':'')+
+    '<div class="champ"><span class="lab">Historique</span>'+histoMois(c,tous)+
     '<p class="aide">Touche une ligne pour la corriger ou la supprimer.</p></div>'+
     '<button class="b large" data-ferme>Fermer</button>',
     (f,ferme)=>{
       if(s.length>1)graphe(f.querySelector("#dG"),s,{});
       const bm=f.querySelector("#dMaj");if(bm)bm.onclick=()=>{ferme();setTimeout(()=>maj(c),120)};
-      const bt=f.querySelector("#dTout");if(bt)bt.onclick=()=>{ferme();setTimeout(()=>detail(c,true),120)};
       f.querySelector("#dMod").onclick=()=>{ferme();setTimeout(()=>editeCompte(c),120)};
       f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{
         const e=etat.ev.find(x=>x.id===b.dataset.e);
@@ -1002,6 +1014,26 @@ function detail(c,tout){
         },true),120);
       });
     });
+}
+
+/* Historique d'un compte par mois : les deux mois les plus récents ouverts, les autres repliés
+   (une ligne par mois avec l'évolution du solde), et au-delà d'un an, une ligne par année. */
+function histoMois(c,tous){
+  if(!tous.length)return'<p class="doux petit">Aucune ligne.</p>';
+  const parM={};for(const e of tous)(parM[e.d.slice(0,7)]=parM[e.d.slice(0,7)]||[]).push(e);
+  const cles=Object.keys(parM).sort().reverse(),il1an=(()=>{const d=new Date();d.setMonth(d.getMonth()-11);return iso(d).slice(0,7)})();
+  const ligne=e=>{const m=montantEv(e);
+    return'<button class="hist" data-e="'+e.id+'"><span><span>'+esc(titreEv(e))+'</span><br><span class="doux petit">'+fd(e.d,true)+'</span></span><span class="num" style="text-align:right">'+
+      (m==null?eur(e.m,{dec:true}):m>0?'<span class="plus">'+eur(m,{signe:true,dec:true})+'</span>':eur(m,{signe:true,dec:true}))+
+      (e.k==="ouv"&&e.v!=null?'<br><span class="doux petit">versé '+eur(e.v)+'</span>':'')+'</span></button>'};
+  const bloc=(cle,ouvert)=>{const es=parM[cle],dv=calc(c,cle+"-31").val-calc(c,moisPrec(cle)+"-31").val;
+    return'<details class="hm"'+(ouvert?' open':'')+'><summary><span class="g"><b>'+MOISL[Number(cle.slice(5))-1]+' '+cle.slice(0,4)+'</b><span class="doux petit">'+es.length+' ligne'+(es.length>1?"s":"")+'</span></span>'+
+      '<span class="d"><span class="num '+cls(dv)+'">'+eur(dv,{signe:true,dec:true})+'</span><i class="chev" aria-hidden="true">›</i></span></summary><div class="liste">'+es.map(ligne).join("")+'</div></details>'};
+  let h='';const ans={};
+  cles.forEach((k,i)=>{if(k>=il1an)h+=bloc(k,i<2);else(ans[k.slice(0,4)]=ans[k.slice(0,4)]||[]).push(k)});
+  for(const an of Object.keys(ans).sort().reverse()){const ks=ans[an],n=ks.reduce((a,k)=>a+parM[k].length,0);
+    h+='<details class="hm ha"><summary><span class="g"><b>'+an+'</b><span class="doux petit">'+ks.length+' mois · '+n+' ligne'+(n>1?"s":"")+'</span></span><span class="d"><i class="chev" aria-hidden="true">›</i></span></summary>'+ks.map(k=>bloc(k,false)).join("")+'</details>'}
+  return h;
 }
 
 /* Ajout ou modification d'un compte. */
@@ -1056,6 +1088,16 @@ const nbJours=cle=>Number(finMois(cle).slice(8));
 let moisVu=null;
 function catDe(k,id){return(etat.cats[k]||[]).find(x=>x.id===id)||{id,nom:"Sans catégorie",co:11}}
 const coul=ca=>CC[(ca.co||0)%CC.length];
+/* Montant signé d'un mouvement (null pour un solde de départ ou une nouvelle valeur). */
+function montantEv(e){
+  if(e.k==="vers"||e.k==="int"||e.k==="rev")return Math.abs(e.m);
+  if(e.k==="ret"||e.k==="dep")return -Math.abs(e.m);
+  if(e.k==="mvt")return e.m;
+  return null;
+}
+/* Les lignes d'un compte, de la plus récente à la plus ancienne. */
+const lignesDe=c=>etat.ev.filter(e=>e.c===c.id).sort(tri).reverse();
+const moisPrec=cle=>{let a=Number(cle.slice(0,4)),m=Number(cle.slice(5))-1;if(m<1){m=12;a--}return a+"-"+String(m).padStart(2,"0")};
 function titreEv(e){
   if(e.k==="dep"||e.k==="rev")return e.lib||catDe(e.k,e.cat).nom;
   if(e.k==="mvt")return e.lib||"Virement";
