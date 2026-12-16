@@ -252,6 +252,8 @@ html[data-sens=prec]::view-transition-new(root){animation-name:entreG}
 @keyframes entreG{from{transform:translateX(-22%);opacity:0}}
 .cotebtn{text-align:left;width:100%;gap:10px}
 .plancarte{text-align:left;width:100%;gap:12px}
+.manque{display:block;background:var(--creux);border-radius:12px;padding:10px 12px;color:var(--ink);line-height:1.4}
+.compte .nom i.pt{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:7px;vertical-align:2px}
 .vf{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--trait)}
 .vf:last-child{border-bottom:0}
 .vf .ligne{width:100%;align-items:flex-start}
@@ -325,6 +327,7 @@ const CATS={
 const CC=["#5b6ee1","#2fa59a","#e0a21f","#e0605a","#9a6fd6","#3b9be0","#d9679f","#6fa84a","#cf8a3c","#27b3b8","#b89a3e","#8a93a3","#c0504d","#4f7fb8"];
 
 /* ---------- Données ---------- */
+const APPV=12;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const tri=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0);
 function catsDefaut(){const o={};for(const t in CATS)o[t]=CATS[t].map((x,i)=>({id:x[0],nom:x[1],co:i}));return o}
@@ -714,13 +717,14 @@ function accueil(app){
 function choixCompte(){
   const R={},actifs=etat.comptes.filter(c=>!c.ferme);
   for(const c of actifs)R[c.id]=calc(c);
-  feuille('<h2>Quel compte ?</h2><div class="boutons"><button class="b" id="cPt">Faire le point</button><button class="b" id="cOp">Noter une dépense</button></div><div class="liste">'+actifs.map(c=>{
+  feuille('<h2>Quel compte ?</h2><div class="boutons"><button class="b" id="cCote">Mettre de côté</button><button class="b" id="cPt">Faire le point</button></div><button class="b large" id="cOp">Noter une dépense</button><div class="liste">'+actifs.map(c=>{
       const r=R[c.id];
       return'<button class="compte" data-c="'+c.id+'"><span class="g"><span class="nom">'+esc(c.nom)+'</span><span class="doux petit">'+(r.n?"mis à jour "+ilya(r.der):"solde à saisir")+'</span></span><span class="d"><span class="val num">'+(r.n?eur(r.val):"")+'</span></span></button>';
     }).join("")+'</div><button class="b large" data-ferme>Fermer</button>',
     (f,ferme)=>{
       f.querySelector("#cOp").onclick=()=>{ferme();setTimeout(()=>formOp(null),120)};
       f.querySelector("#cPt").onclick=()=>{ferme();setTimeout(point,120)};
+      f.querySelector("#cCote").onclick=()=>{ferme();setTimeout(()=>miseDeCote(),120)};
       f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
         const c=etat.comptes.find(x=>x.id===b.dataset.c);ferme();
         setTimeout(()=>calc(c).n?maj(c):depart(c),120);
@@ -864,6 +868,48 @@ function point(){
         setTimeout(()=>demande("Tout est à jour. Sauvegarder maintenant tes données dans Fichiers ou iCloud Drive ?","Sauvegarder",exporter),900);
     };
   });
+}
+
+/* ---------- Mettre de côté : un ajout (ou un retrait) sur un livret ou un placement ----------
+   Crée un versement (ou un retrait) sur le compte, et la ligne inverse sur le compte courant choisi. */
+function miseDeCote(c0){
+  const cibles=etat.comptes.filter(c=>!c.ferme&&c.type!=="courant"&&calc(c).n);
+  if(!cibles.length){toast("Ajoute d'abord un livret ou un placement dans l'onglet Patrimoine");return}
+  const courants=courantsOuverts().filter(x=>calc(x).n);
+  let sens=1,cid=(c0||cibles[0]).id,lien=courants.some(x=>x.id===etat.opt.lien)?etat.opt.lien:(courants[0]||{}).id||"";
+  feuille('<h2>Mettre de côté</h2>'+
+    '<div class="seg"><button data-s="1">Ajouter</button><button data-s="-1">Retirer</button></div>'+
+    '<div class="champ"><span class="lab">Sur quel compte</span><div class="choix">'+cibles.map(c=>'<button data-mc="'+c.id+'"><span class="pt" style="background:var('+famDe(c).coul+')"></span>'+esc(c.nom)+'</button>').join("")+'</div></div>'+
+    '<div class="champ"><label for="mM">Montant</label><input id="mM" class="montant num" inputmode="decimal" placeholder="0"></div>'+
+    (courants.length?'<div class="champ"><span class="lab" id="mLl">Pris sur</span><div class="choix">'+courants.map(x=>'<button data-ml="'+x.id+'">'+esc(x.nom)+'</button>').join("")+'<button data-ml="">Aucun compte</button></div></div>':'')+
+    '<p class="apercu num" id="mA"></p>'+
+    '<details class="autredate"><summary>Autre date qu\'aujourd\'hui</summary><input id="mD" type="date" max="'+auj()+'" value="'+auj()+'"></details>'+
+    '<button class="b plein large" id="mOk">Enregistrer</button><button class="b large" data-ferme>Annuler</button>',
+    (f,ferme)=>{
+      const im=f.querySelector("#mM"),ap=f.querySelector("#mA");
+      const maj=()=>{
+        f.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.s)===sens));
+        f.querySelectorAll("[data-mc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mc===cid));
+        f.querySelectorAll("[data-ml]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ml===lien));
+        const ll=f.querySelector("#mLl");if(ll)ll.textContent=sens>0?"Pris sur":"Versé sur";
+        const c=etat.comptes.find(x=>x.id===cid),v=calc(c).val,m=num(im.value),cl=courants.find(x=>x.id===lien);
+        ap.innerHTML=isNaN(m)?'':esc(c.nom)+' : '+eur(v,{dec:true})+' → <b>'+eur(v+sens*m,{dec:true})+'</b>'+
+          (cl?'<br><span class="doux">'+esc(cl.nom)+' : '+eur(calc(cl).val,{dec:true})+' → '+eur(calc(cl).val-sens*m,{dec:true})+'</span>':'');
+      };
+      f.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sens=Number(b.dataset.s);maj()});
+      f.querySelectorAll("[data-mc]").forEach(b=>b.onclick=()=>{cid=b.dataset.mc;maj()});
+      f.querySelectorAll("[data-ml]").forEach(b=>b.onclick=()=>{lien=b.dataset.ml;maj()});
+      im.oninput=maj;maj();setTimeout(()=>im.focus(),300);
+      f.querySelector("#mOk").onclick=()=>{
+        const m=num(im.value),d=f.querySelector("#mD").value||auj(),c=etat.comptes.find(x=>x.id===cid),r=calc(c);
+        if(isNaN(m)||m<=0){toast("Saisis un montant");im.focus();return}
+        if(r.ouv&&d<r.ouv.d){toast("La date doit suivre le solde de départ ("+fd(r.ouv.d,true)+")");return}
+        if(sens<0&&m>calc(c,d).val+0.004){toast("Il n'y a que "+eur(calc(c,d).val,{dec:true})+" sur ce compte");return}
+        const e=ajouteEv({c:c.id,k:sens>0?"vers":"ret",d,m},true);
+        if(lien){const l=ajouteEv({c:lien,k:"mvt",d,m:-sens*m,lib:(sens>0?"Vers ":"Depuis ")+c.nom,lie:e.id},true);e.lie=l.id;etat.opt.lien=lien}
+        sauve();ferme();rendu();toast(eur(m)+(sens>0?" mis de côté sur ":" retirés de ")+c.nom);
+      };
+    });
 }
 
 /* ---------- Objectifs ---------- */
@@ -1158,11 +1204,12 @@ function rendDep(app){
   h+='</section>';
 
   /* 2. Le plan du mois, en une barre (détail derrière un toucher) */
-  const segs=[["Fixes",P.sorties-P.parts,"--c5"],["Quotidien",P.budget,"--c3"],[P.cote<0?"Il manque":"De côté",Math.abs(P.cote),P.cote<0?"--moins":"--c2"]];
+  const segs=[["Fixes",P.sorties-P.parts,"--c5"],["Quotidien",P.budget,"--c3"]];if(P.cote>=0)segs.push(["À mettre de côté",P.cote,"--c2"]);
   const tot=P.sorties-P.parts+P.budget+Math.max(0,P.cote);
   h+='<button class="carte plancarte" id="bPlan"><span class="ligne" style="width:100%"><span class="g"><h2>Le plan de '+nomM+'</h2><span class="doux petit num">'+eur(P.entrees-P.parts)+' d\'entrées prévues'+(P.parts>0.004?', hors remboursements':'')+'</span></span><span class="chevron" aria-hidden="true">›</span></span>';
-  if(tot>0)h+='<span class="repart" aria-hidden="true">'+segs.slice(0,P.cote>0?3:2).filter(x=>x[1]>0).map(x=>'<span style="flex-grow:'+(x[1]/tot).toFixed(4)+';background:var('+x[2]+')"></span>').join("")+'</span>';
-  h+='<span class="legende">'+segs.map(x=>'<span><span class="n"><i style="background:var('+x[2]+')"></i>'+x[0]+'</span><b class="num'+(x[2]==="--moins"?" moins":"")+'">'+eur(x[1])+'</b></span>').join("")+'</span></button>';
+  if(tot>0)h+='<span class="repart" aria-hidden="true">'+segs.filter(x=>x[1]>0).map(x=>'<span style="flex-grow:'+(x[1]/tot).toFixed(4)+';background:var('+x[2]+')"></span>').join("")+'</span>';
+  h+='<span class="legende">'+segs.map(x=>'<span><span class="n"><i style="background:var('+x[2]+')"></i>'+x[0]+'</span><b class="num'+(x[2]==="--moins"?" moins":"")+'">'+eur(x[1])+'</b></span>').join("")+'</span>'+
+     (P.cote<0?'<span class="manque petit">Tes fixes et ton budget du quotidien dépassent tes entrées de <b class="num">'+eur(-P.cote)+'</b> ce mois-ci : il n\'y a rien à mettre de côté.</span>':'')+'</button>';
 
   /* 3. Au quotidien */
   h+='<section class="carte fam" style="--fc:var(--c3)"><header class="famtete"><span class="pastille">'+ICO.fQuot+'</span><span class="g"><h2>Au quotidien</h2><span class="doux petit">'+
@@ -1191,12 +1238,21 @@ function rendDep(app){
   }
   h+='<button class="lien" id="bGereFx" style="align-self:flex-start;margin-top:8px">Gérer mes dépenses et revenus fixes</button></section>';
 
-  /* 5. Mis de côté */
+  /* 5. Mis de côté : objectif du mois, ce qui a été placé sur chaque compte, bouton pour en ajouter */
+  const mvts=etat.ev.filter(e=>(e.k==="vers"||e.k==="ret")&&e.d.startsWith(cle)).sort(tri),parC={};
+  for(const e of mvts)(parC[e.c]=parC[e.c]||[]).push(e);
   h+='<section class="carte fam" style="--fc:var(--c2)"><header class="famtete"><span class="pastille">'+ICO.fCote+'</span><span class="g"><h2>Mis de côté</h2><span class="doux petit num">'+
-     (P.cote>0?'Prévu : '+eur(P.cote):'Rien de prévu ce mois-ci')+'</span></span><span class="d"><span class="st num">'+(futur?"–":eur(B.cote))+'</span></span></header>';
-  if(!futur&&P.cote>0)h+='<span class="jauge" style="margin-top:6px"><i style="width:'+Math.max(0,Math.min(100,B.cote/P.cote*100))+'%;background:var(--fc)"></i></span>';
-  h+='<p class="doux petit" style="padding-top:6px">L\'argent versé sur tes livrets et placements compte ici. Fais le point sur tes comptes pour le noter.</p>'+
-     (futur?'':'<button class="lien" id="bPtDep" style="align-self:flex-start;margin-top:4px">Faire le point sur mes comptes</button>')+'</section>';
+     (P.cote>0?'À mettre de côté : '+eur(P.cote):'Rien de prévu ce mois-ci')+'</span></span><span class="d"><span class="st num">'+(futur?"–":eur(B.cote))+'</span></span></header>';
+  if(!futur&&P.cote>0){const r=P.cote-B.cote;
+    h+='<span class="jauge" style="margin-top:8px"><i style="width:'+Math.max(0,Math.min(100,B.cote/P.cote*100))+'%;background:var(--fc)"></i></span>'+
+       '<span class="doux petit num" style="padding-top:6px">'+(r>0.004?'Encore '+eur(r)+' à mettre de côté':'<b class="plus">Ce qui était prévu est mis de côté</b>')+'</span>'}
+  const ids=Object.keys(parC).filter(id=>etat.comptes.some(c=>c.id===id));
+  if(ids.length)h+='<div class="sousgr"><h3><span>Sur chaque compte en '+nomM+'</span></h3>'+ids.map(id=>{const c=etat.comptes.find(x=>x.id===id),es=parC[id],t=es.reduce((a,e)=>a+(e.k==="vers"?e.m:-e.m),0);
+      return'<button class="compte" data-cpt="'+id+'"><span class="g"><span class="nom"><i class="pt" style="background:var('+famDe(c).coul+')"></i>'+esc(c.nom)+'</span>'+
+        '<span class="doux petit num">'+es.map(e=>(e.k==="vers"?"+":"−")+eur(e.m,{dec:true})+' le '+fd(e.d)).join(" · ")+'</span></span><span class="d"><span class="val num '+(t<0?"moins":"plus")+'">'+eur(t,{signe:true,dec:true})+'</span></span></button>'}).join("")+'</div>';
+  else if(!futur)h+='<p class="doux petit" style="padding-top:8px">Rien de mis de côté en '+nomM+' pour l\'instant.</p>';
+  if(!futur)h+='<button class="b plein large" id="bCote" style="margin-top:10px">Mettre de côté</button>';
+  h+='</section>';
   app.innerHTML=h;
 
   $("#mP").onclick=()=>transition(()=>{moisVu=decal(cle,-1);voirAVenir=voirPasses=false;rendu()},"prec");
@@ -1208,7 +1264,8 @@ function rendDep(app){
   const bv=$("#bAVenir");if(bv)bv.onclick=()=>{voirAVenir=true;rendu()};
   const bpa=$("#bPasses");if(bpa)bpa.onclick=()=>{voirPasses=true;rendu()};
   $("#bGereFx").onclick=gereFixes;
-  const bpt=$("#bPtDep");if(bpt)bpt.onclick=point;
+  const bco=$("#bCote");if(bco)bco.onclick=()=>miseDeCote();
+  app.querySelectorAll("[data-cpt]").forEach(b=>b.onclick=()=>detail(etat.comptes.find(c=>c.id===b.dataset.cpt)));
   $("#bVraies").onclick=()=>vraiesFixes(cle);
   app.querySelectorAll("[data-fxr]").forEach(b=>b.onclick=()=>ficheFixe(etat.fixes.find(f=>f.id===b.dataset.fxr),cle));
   app.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>formOp(etat.ev.find(e=>e.id===b.dataset.op)));
@@ -1419,6 +1476,7 @@ function reglages(){
     '<div class="champ"><span class="lab">Dépenses</span><div class="boutons"><button class="b" id="rCat">Catégories</button><button class="b" id="rFix">Dépenses fixes</button></div></div>'+
     '<div class="champ"><label for="rDeb">Début du suivi des dépenses</label><input id="rDeb" type="month" value="'+(etat.opt.debut||"")+'"></div>'+
     '<div class="champ"><span class="lab">Affichage</span><button class="b large" id="rMas">'+(etat.opt.masque?"Afficher les montants":"Masquer les montants")+'</button></div>'+
+    '<p class="doux petit" style="text-align:center">Version '+APPV+'</p>'+
     '<div class="champ"><span class="lab">Tout recommencer</span><button class="b large rouge" id="rRaz">Effacer toutes les données</button></div>'+
     '<button class="b large" data-ferme>Fermer</button>',
     (f,ferme)=>{
@@ -1509,6 +1567,20 @@ let lw=innerWidth;
 addEventListener("resize",()=>{if(Math.abs(innerWidth-lw)>20&&!pile.length){lw=innerWidth;rendu()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!pile.length)rendu()});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* Mise à jour : quand l'app revient au premier plan, on regarde si une version plus récente est en ligne.
+   Si oui, on la range dans la copie hors ligne et on recharge une seule fois. */
+function verifieMaj(){
+  if(!location.protocol.startsWith("http"))return;
+  fetch("./?maj="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
+    const m=/const APPV=(\d+);/.exec(t);if(!m||Number(m[1])<=APPV||sessionStorage.getItem("maj")===m[1])return;
+    sessionStorage.setItem("maj",m[1]);
+    const rep=()=>new Response(t,{headers:{"Content-Type":"text/html; charset=utf-8"}});
+    const range=window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>Promise.all([c.put("./",rep()),c.put("index.html",rep())]))))):Promise.resolve();
+    range.catch(()=>{}).then(()=>{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(g=>g&&g.update()).catch(()=>{});setTimeout(()=>location.reload(),200)});
+  }).catch(()=>{});
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")verifieMaj()});
+setTimeout(verifieMaj,1500);
 </script>
 </body>
 </html>
