@@ -251,6 +251,11 @@ html[data-sens=prec]::view-transition-new(root){animation-name:entreG}
 @keyframes sortD{to{transform:translateX(22%);opacity:0}}
 @keyframes entreG{from{transform:translateX(-22%);opacity:0}}
 .cotebtn{text-align:left;width:100%;gap:10px}
+.plancarte{text-align:left;width:100%;gap:12px}
+.plancarte .g{display:flex;flex-direction:column;gap:1px}
+.plancarte .chevron{font-size:1.6rem;color:var(--doux);line-height:1}
+.plancarte:active{opacity:.6}
+.plancarte .legende b{font-size:.98rem}
 .cotebtn .chevron{font-size:1.6rem;color:var(--doux);line-height:1}
 .cotebtn:active{opacity:.6}
 .jaugeb{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;margin-top:6px}
@@ -423,6 +428,9 @@ const $=s=>document.querySelector(s);
 let tt;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("vu");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("vu"),2300)}
 const ICO={
+  fQuot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>',
+  fFixe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  fCote:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   fCourant:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
   fEpargne:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-5 8 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',
@@ -1061,13 +1069,21 @@ const fixesAVenir=cle=>{
   return etat.fixes.filter(f=>actif(f,cle)&&!deja.has(f.id)&&(cle>cur||f.jour>j)).sort((a,b)=>a.jour-b.jour||(a.type==="rev"?-1:1));
 };
 
-let voirAVenir=false;
+let voirAVenir=false,voirPasses=false;
+/* Ligne d'une dépense ou entrée fixe, avec le jour dans une pastille */
+function ligneFixe(f,jour,attr,avenir){
+  return'<button class="fxl'+(avenir?" avenir":"")+'" '+attr+'><span class="jr'+(f.type==="rev"||f.k==="rev"?" rev":"")+'">'+jour+'</span>'+
+    '<span class="g"><span class="nom">'+esc(f.lib)+'</span><span class="doux petit">'+esc(catDe(f.type||f.k,f.cat).nom)+'</span></span>'+
+    '<span class="d num '+(f.type==="rev"||f.k==="rev"?"plus":"")+'">'+eur(f.type==="rev"||f.k==="rev"?f.m:-f.m,{signe:true,dec:true})+'</span></button>';
+}
 function rendDep(app){
   const cur=mc(auj()),deb=etat.opt.debut||null,max=deb&&deb>decal(cur,1)?deb:decal(cur,1);
   let cle=moisVu&&moisVu<=max?moisVu:(deb&&cur<deb?deb:cur);if(deb&&cle<deb)cle=deb;moisVu=cle;
   const B=bilanMois(cle),P=planMois(cle),enCours=cle===cur,futur=cle>cur;
-  const nomM=MOISL[Number(cle.slice(5))-1],j=new Date().getDate(),nj=nbJours(cle);
-  const quotidien=B.ops.filter(e=>e.k==="dep"&&!e.fixe).reduce((a,e)=>a+e.m,0);
+  const nomM=MOISL[Number(cle.slice(5))-1],j=new Date().getDate(),nj=nbJours(cle),restants=nj-j+1;
+  const fixOps=B.ops.filter(e=>e.fixe).sort((a,b)=>-tri(a,b)),autres=B.ops.filter(e=>!e.fixe).sort((a,b)=>-tri(a,b));
+  const quotidien=autres.filter(e=>e.k==="dep").reduce((a,e)=>a+e.m,0),reste=P.budget-quotidien;
+  const aVenir=fixesAVenir(cle);
   let h='<header class="tete"><p class="titre">Dépenses</p><div class="moisnav"><button id="mP" aria-label="Mois précédent" '+(deb&&cle<=deb?"disabled":"")+'>‹</button>'+
     '<span style="font-weight:600;min-width:7.5em;text-align:center">'+libMois(cle)+'</span><button id="mS" aria-label="Mois suivant" '+(cle>=max?"disabled":"")+'>›</button></div></header>';
 
@@ -1076,55 +1092,68 @@ function rendDep(app){
     h+='<section class="debut"><h2>À partir de quand suis-tu ton quotidien ici ?</h2><p class="doux petit">Les mois d\'avant ne s\'afficheront pas. Tes dépenses et revenus fixes se compteront tout seuls à partir de ce mois.</p>'+
       '<div class="boutons"><button class="b" data-deb="'+cur+'">En '+MOISL[Number(cur.slice(5))-1]+'</button><button class="b plein" data-deb="'+proch+'">Dès '+MOISL[Number(proch.slice(5))-1]+'</button></div></section>';}
 
-  /* 1. Ce qu'il reste à dépenser */
+  /* 1. En grand : ce qu'il reste à dépenser */
   h+='<section class="hero">';
   if(futur){
     h+='<p class="doux">'+(cle===deb?"Ton suivi commence le 1er "+nomM:"Le mois de "+nomM+" n\'a pas commencé")+'</p>'+
-       (P.budget?'<p class="total num">'+eur(P.budget)+'</p><p class="doux">à dépenser au quotidien en '+nomM+'</p>':'<button class="b" id="bBud" style="align-self:flex-start">Fixer mon budget du quotidien</button>');
+       (P.budget?'<p class="total num">'+eur(P.budget)+'</p><p class="doux">à dépenser au quotidien en '+nomM+'</p>':'');
   }else if(P.budget){
-    const reste=P.budget-quotidien,part=Math.min(100,quotidien/P.budget*100);
-    h+='<p class="doux">'+(reste<0?"Budget dépassé de":enCours?"Il te reste":"Il est resté")+'</p>'+
-       '<p class="total num '+(reste<0?"moins":"")+'">'+eur(Math.abs(reste))+'</p>'+
-       '<button class="jaugeb" id="bBud" aria-label="Modifier le budget du quotidien"><span class="jauge"><i style="width:'+part+'%;'+(reste<0?"background:var(--moins)":"")+'"></i></span>'+
-       '<span class="doux petit num">'+eur(quotidien)+' dépensés sur '+eur(P.budget)+(enCours?' · '+(nj-j+1)+' jour'+(nj-j+1>1?"s":"")+' restant'+(nj-j+1>1?"s":""):'')+'</span></button>';
-  }else{
-    h+='<p class="doux">Dépensé au quotidien</p><p class="total num">'+eur(quotidien)+'</p>'+
-       '<button class="b" id="bBud" style="align-self:flex-start">Fixer mon budget du quotidien</button>';
-  }
+    h+='<p class="doux">'+(reste<0?"Budget dépassé de":enCours?"Il te reste":"Il est resté")+'</p><p class="total num '+(reste<0?"moins":"")+'">'+eur(Math.abs(reste))+'</p>'+
+       '<p class="doux">'+(reste<0?"au-delà de ton budget du quotidien":"à dépenser au quotidien")+(enCours?' · '+restants+' jour'+(restants>1?"s":"")+' restant'+(restants>1?"s":""):'')+'</p>';
+  }else h+='<p class="doux">Dépensé au quotidien</p><p class="total num">'+eur(quotidien)+'</p>';
   h+='</section>';
 
-  /* 2. Ce qu'il faut mettre de côté (détail derrière un toucher) */
-  h+='<button class="carte cotebtn" id="bPlan"><span class="ligne" style="width:100%"><span><span class="doux petit">'+(P.cote>=0?"À mettre de côté":"Il manque")+' en '+nomM+'</span><br>'+
-     '<b class="gros num '+(P.cote<0?"moins":"")+'">'+eur(Math.abs(P.cote))+'</b></span><span class="chevron" aria-hidden="true">›</span></span>'+
-     (!futur&&P.cote>0&&B.cote>0.004?'<span class="jauge" style="width:100%"><i style="width:'+Math.min(100,B.cote/P.cote*100)+'%;background:var(--plus)"></i></span><span class="doux petit num">'+eur(B.cote)+' déjà mis de côté</span>':'')+
-     '</button>';
+  /* 2. Le plan du mois, en une barre (détail derrière un toucher) */
+  const segs=[["Fixes",P.sorties,"--c5"],["Quotidien",P.budget,"--c3"],[P.cote<0?"Il manque":"De côté",Math.abs(P.cote),P.cote<0?"--moins":"--c2"]];
+  const tot=P.sorties+P.budget+Math.max(0,P.cote);
+  h+='<button class="carte plancarte" id="bPlan"><span class="ligne" style="width:100%"><span class="g"><h2>Le plan de '+nomM+'</h2><span class="doux petit num">'+eur(P.entrees)+' d\'entrées prévues</span></span><span class="chevron" aria-hidden="true">›</span></span>';
+  if(tot>0)h+='<span class="repart" aria-hidden="true">'+segs.slice(0,P.cote>0?3:2).filter(x=>x[1]>0).map(x=>'<span style="flex-grow:'+(x[1]/tot).toFixed(4)+';background:var('+x[2]+')"></span>').join("")+'</span>';
+  h+='<span class="legende">'+segs.map(x=>'<span><span class="n"><i style="background:var('+x[2]+')"></i>'+x[0]+'</span><b class="num'+(x[2]==="--moins"?" moins":"")+'">'+eur(x[1])+'</b></span>').join("")+'</span></button>';
 
-  /* 3. Le mois : ce qui arrive, puis ce qui est passé, par date */
-  const aVenir=fixesAVenir(cle);
-  h+='<section class="carte" style="gap:0">';
+  /* 3. Au quotidien */
+  h+='<section class="carte fam" style="--fc:var(--c3)"><header class="famtete"><span class="pastille">'+ICO.fQuot+'</span><span class="g"><h2>Au quotidien</h2><span class="doux petit">'+
+     (P.budget?'Budget '+eur(P.budget):'Pas de budget fixé')+'</span></span><span class="d"><span class="petit doux">Dépensé</span><span class="st num">'+eur(quotidien)+'</span></span></header>';
+  if(P.budget)h+='<button class="jaugeb" id="bBud" aria-label="Modifier le budget du quotidien"><span class="jauge"><i style="width:'+Math.min(100,quotidien/P.budget*100)+'%;background:var('+(reste<0?"--moins":"--fc")+')"></i></span>'+
+     '<span class="ligne petit"><span class="doux num">'+eur(quotidien)+' sur '+eur(P.budget)+'</span><span class="lienb">Modifier le budget</span></span></button>';
+  else h+='<button class="b" id="bBud" style="align-self:flex-start;margin-top:6px">Fixer mon budget du quotidien</button>';
+  if(autres.length){let jr=null;h+='<div class="sousgr">';for(const e of autres){if(e.d!==jr){jr=e.d;h+='<p class="jour">'+jourLib(e.d)+'</p>'}h+=ligneOp(e)}h+='</div>'}
+  else if(!futur)h+='<p class="doux petit" style="padding:8px 0 2px">Aucune dépense notée'+(enCours?' pour l\'instant. Touche + pour en ajouter une.':'.')+'</p>';
+  if(B.dep>0)h+='<button class="lien" id="bCats" style="align-self:flex-start;margin-top:6px">Voir les dépenses par catégorie</button>';
+  h+='</section>';
+
+  /* 4. Prélèvements et entrées fixes */
+  h+='<section class="carte fam" style="--fc:var(--c5)"><header class="famtete"><span class="pastille">'+ICO.fFixe+'</span><span class="g"><h2>Fixes</h2><span class="doux petit">Chaque mois</span></span>'+
+     '<span class="d"><span class="st num">'+eur(-P.sorties,{signe:true})+'</span>'+(P.fixes>0.004?'<span class="petit num plus">'+eur(P.fixes,{signe:true})+' d\'entrées</span>':'')+'</span></header>';
   if(aVenir.length){
-    h+='<p class="jour" style="padding-top:0">À venir</p>';
     const vus=futur||voirAVenir||aVenir.length<=4?aVenir:aVenir.slice(0,3);
-    for(const f of vus)h+='<button class="fxl avenir" data-fxr="'+f.id+'"><span class="jr'+(f.type==="rev"?" rev":"")+'">'+Math.min(f.jour,nj)+'</span>'+
-      '<span class="g"><span class="nom">'+esc(f.lib)+'</span><span class="doux petit">'+esc(catDe(f.type,f.cat).nom)+'</span></span>'+
-      '<span class="d num '+(f.type==="rev"?"plus":"")+'">'+eur(f.type==="rev"?f.m:-f.m,{signe:true,dec:true})+'</span></button>';
-    if(vus.length<aVenir.length)h+='<button class="lien" id="bAVenir" style="align-self:flex-start">Voir les '+(aVenir.length-vus.length)+' autres à venir</button>';
+    h+='<div class="sousgr"><h3><span>À venir</span><span class="num">'+aVenir.length+'</span></h3>'+vus.map(f=>ligneFixe(f,Math.min(f.jour,nj),'data-fxr="'+f.id+'"',true)).join("")+
+       (vus.length<aVenir.length?'<button class="lien" id="bAVenir" style="align-self:flex-start;padding-top:8px">Voir les '+(aVenir.length-vus.length)+' autres à venir</button>':'')+'</div>';
   }
-  if(B.ops.length){
-    const ops=B.ops.slice().sort((a,b)=>-tri(a,b));let jr=null;
-    for(const e of ops){if(e.d!==jr){jr=e.d;h+='<p class="jour">'+jourLib(e.d)+'</p>'}h+=ligneOp(e)}
-  }else if(!aVenir.length)h+='<p class="doux petit" style="padding:4px 0">Rien en '+nomM+' pour l\'instant. Touche + pour noter une dépense.</p>';
-  h+='</section>';
-  if(B.dep>0)h+='<button class="lien" id="bCats" style="align-self:center">Voir les dépenses par catégorie</button>';
+  if(fixOps.length){
+    const vus=voirPasses||fixOps.length<=4?fixOps:fixOps.slice(0,3);
+    h+='<div class="sousgr"><h3><span>Déjà passés</span><span class="num">'+fixOps.length+'</span></h3>'+vus.map(e=>ligneFixe(e,Number(e.d.slice(8)),'data-op="'+e.id+'"',false)).join("")+
+       (vus.length<fixOps.length?'<button class="lien" id="bPasses" style="align-self:flex-start;padding-top:8px">Voir les '+(fixOps.length-vus.length)+' autres passés</button>':'')+'</div>';
+  }
+  h+='<button class="lien" id="bGereFx" style="align-self:flex-start;margin-top:8px">Gérer mes dépenses et revenus fixes</button></section>';
+
+  /* 5. Mis de côté */
+  h+='<section class="carte fam" style="--fc:var(--c2)"><header class="famtete"><span class="pastille">'+ICO.fCote+'</span><span class="g"><h2>Mis de côté</h2><span class="doux petit num">'+
+     (P.cote>0?'Prévu : '+eur(P.cote):'Rien de prévu ce mois-ci')+'</span></span><span class="d"><span class="st num">'+(futur?"–":eur(B.cote))+'</span></span></header>';
+  if(!futur&&P.cote>0)h+='<span class="jauge" style="margin-top:6px"><i style="width:'+Math.max(0,Math.min(100,B.cote/P.cote*100))+'%;background:var(--fc)"></i></span>';
+  h+='<p class="doux petit" style="padding-top:6px">L\'argent versé sur tes livrets et placements compte ici. Fais le point sur tes comptes pour le noter.</p>'+
+     (futur?'':'<button class="lien" id="bPtDep" style="align-self:flex-start;margin-top:4px">Faire le point sur mes comptes</button>')+'</section>';
   app.innerHTML=h;
 
-  $("#mP").onclick=()=>transition(()=>{moisVu=decal(cle,-1);rendu()},"prec");
-  $("#mS").onclick=()=>transition(()=>{moisVu=decal(cle,1);rendu()},"suiv");
+  $("#mP").onclick=()=>transition(()=>{moisVu=decal(cle,-1);voirAVenir=voirPasses=false;rendu()},"prec");
+  $("#mS").onclick=()=>transition(()=>{moisVu=decal(cle,1);voirAVenir=voirPasses=false;rendu()},"suiv");
   app.querySelectorAll("[data-deb]").forEach(b=>b.onclick=()=>{etat.opt.debut=b.dataset.deb;moisVu=null;sauve();rendu();toast("Suivi à partir de "+libMois(b.dataset.deb))});
   const bb=$("#bBud");if(bb)bb.onclick=budget;
   $("#bPlan").onclick=()=>planFeuille(cle);
   const bc=$("#bCats");if(bc)bc.onclick=()=>parCats(cle,B);
   const bv=$("#bAVenir");if(bv)bv.onclick=()=>{voirAVenir=true;rendu()};
+  const bpa=$("#bPasses");if(bpa)bpa.onclick=()=>{voirPasses=true;rendu()};
+  $("#bGereFx").onclick=gereFixes;
+  const bpt=$("#bPtDep");if(bpt)bpt.onclick=point;
   app.querySelectorAll("[data-fxr]").forEach(b=>b.onclick=()=>ficheFixe(etat.fixes.find(f=>f.id===b.dataset.fxr),cle));
   app.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>formOp(etat.ev.find(e=>e.id===b.dataset.op)));
 }
