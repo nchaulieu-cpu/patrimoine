@@ -86,6 +86,24 @@ border-bottom:.5px solid var(--trait);opacity:0;pointer-events:none;transition:o
 
 /* Comptes */
 .groupe{display:flex;flex-direction:column}
+.repart{display:flex;gap:3px;height:10px;border-radius:6px;overflow:hidden}
+.repart span{min-width:4px}
+.legende{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:.8rem;color:var(--doux)}
+.legende>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.legende .n{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legende i,.sousgr h3 i{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.legende b{color:var(--ink);font-weight:700;font-size:1.05rem;padding-left:15px}
+.fam{gap:6px;padding-top:16px}
+.famtete{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--trait)}
+.famtete .pastille{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;color:var(--fc);background:color-mix(in srgb,var(--fc) 15%,transparent)}
+.famtete .pastille svg{width:21px;height:21px}
+.famtete .g{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.famtete .d{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:none;text-align:right}
+.famtete .st{font-size:1.12rem;font-weight:700;letter-spacing:-.01em}
+.sousgr{display:flex;flex-direction:column}
+.sousgr h3{font-size:.78rem;font-weight:650;color:var(--doux);display:flex;justify-content:space-between;align-items:center;padding:12px 0 2px;letter-spacing:.01em}
+.sousgr h3 span:first-child{display:inline-flex;align-items:center;gap:7px}
+.sousgr h3+.compte{padding-top:8px}
 .groupe+.groupe{margin-top:6px}
 .groupe h3{font-size:.8rem;font-weight:600;color:var(--doux);text-transform:none;display:flex;justify-content:space-between;padding:4px 0 6px;border-bottom:1px solid var(--trait)}
 .compte{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;text-align:left;width:100%;border-bottom:1px solid var(--trait)}
@@ -238,6 +256,12 @@ const TYPES={
   autre:{nom:"Autres placements",long:"Autre placement",marche:true,coul:"--c5"}
 };
 const ORDRE=["bourse","av","livret","courant","autre"];
+/* Les comptes sont présentés en trois familles, du plus disponible au plus exposé aux marchés. */
+const FAMILLES=[
+  {nom:"Comptes courants",court:"Courant",desc:"L'argent du quotidien",types:["courant"],coul:"--c4",ico:"fCourant"},
+  {nom:"Épargne",court:"Épargne",desc:"Livrets d'épargne",types:["livret"],coul:"--c3",ico:"fEpargne"},
+  {nom:"Placements",court:"Placements",desc:"Leur valeur varie",types:["bourse","av","autre"],coul:"--c1",ico:"fPlac"}
+];
 const DEFAUT=[
   {nom:"Plan d'Épargne en Actions",type:"bourse"},
   {nom:"Assurance vie",type:"av"},
@@ -371,6 +395,9 @@ const $=s=>document.querySelector(s);
 let tt;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("vu");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("vu"),2300)}
 const ICO={
+  fCourant:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
+  fEpargne:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-5 8 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',
+  fPlac:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/></svg>',
   oeil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   oeilx:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
   reglages:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
@@ -472,19 +499,41 @@ function rendPat(app){
   if(etat.ev.length&&(!etat.opt.sauve||Date.now()-etat.opt.sauve>30*864e5))
     h+='<div class="info"><span>'+(etat.opt.sauve?"Dernière sauvegarde "+ilya(iso(new Date(etat.opt.sauve)))+".":"Aucune sauvegarde de tes données pour l'instant.")+'</span><button class="b" id="bSauve">Exporter</button></div>';
 
-  /* Comptes */
+  /* Comptes, par famille */
+  const fams=FAMILLES.map(f=>{const cs=actifs.filter(c=>f.types.includes(c.type));return{...f,cs,st:cs.reduce((a,c)=>a+R[c.id].val,0),saisi:cs.some(c=>R[c.id].n)}}).filter(f=>f.cs.length);
+  const posT=fams.reduce((a,f)=>a+Math.max(0,f.st),0);
   h+='<section class="carte"><div class="ligne"><h2>Mes comptes</h2><button class="lien" id="bAjout">Ajouter</button></div>';
-  for(const k of ORDRE){
-    const cs=actifs.filter(c=>c.type===k);if(!cs.length)continue;
-    const st=cs.reduce((a,c)=>a+R[c.id].val,0);
-    h+='<div class="groupe"><h3><span>'+TYPES[k].nom+'</span><span class="num">'+(cs.some(c=>R[c.id].n)?eur(st):"")+'</span></h3>'+cs.map(c=>ligneCompte(c,R[c.id])).join("")+'</div>';
+  if(posT>0){
+    h+='<div class="repart" aria-hidden="true">'+fams.filter(f=>f.st>0).map(f=>'<span style="flex-grow:'+(f.st/posT).toFixed(4)+';background:var('+f.coul+')"></span>').join("")+'</div>';
+    h+='<div class="legende">'+fams.map(f=>'<span><span class="n"><i style="background:var('+f.coul+')"></i>'+f.court+'</span><b class="num">'+Math.round(Math.max(0,f.st)/posT*100)+' %</b></span>').join("")+'</div>';
+  }
+  h+='</section>';
+  for(const f of fams){
+    let pied='';
+    if(f.types.includes("bourse")){
+      const pl=f.cs.filter(c=>R[c.id].n&&R[c.id].gain!=null),g=pl.reduce((a,c)=>a+R[c.id].gain,0),v=pl.reduce((a,c)=>a+R[c.id].ver,0);
+      if(pl.length)pied='<span class="petit num '+cls(g)+'">'+eur(g,{signe:true})+(v?' · '+pct(g/v):'')+'</span>';
+    }else if(f.types.includes("livret")){
+      const g=f.cs.reduce((a,c)=>a+(R[c.id].n&&R[c.id].gain>0?R[c.id].gain:0),0);
+      if(g>0.004)pied='<span class="petit num plus">'+eur(g,{signe:true})+' d\'intérêts</span>';
+    }
+    h+='<section class="carte fam" style="--fc:var('+f.coul+')">';
+    h+='<header class="famtete"><span class="pastille">'+ICO[f.ico]+'</span><span class="g"><h2>'+f.nom+'</h2><span class="doux petit">'+f.desc+'</span></span>'+
+       '<span class="d"><span class="st num">'+(f.saisi?eur(f.st):"")+'</span>'+pied+'</span></header>';
+    const types=f.types.filter(k=>f.cs.some(c=>c.type===k));
+    if(types.length>1){
+      for(const k of types){
+        const cs=f.cs.filter(c=>c.type===k),st=cs.reduce((a,c)=>a+R[c.id].val,0);
+        h+='<div class="sousgr"><h3><span><i style="background:var('+TYPES[k].coul+')"></i>'+TYPES[k].nom+'</span><span class="num">'+(cs.some(c=>R[c.id].n)?eur(st):"")+'</span></h3>'+cs.map(c=>ligneCompte(c,R[c.id])).join("")+'</div>';
+      }
+    }else h+='<div class="sousgr">'+f.cs.map(c=>ligneCompte(c,R[c.id])).join("")+'</div>';
+    h+='</section>';
   }
   const fermes=etat.comptes.filter(c=>c.ferme);
   if(fermes.length){
-    h+='<button class="lien" id="bFermes" style="align-self:flex-start">'+(etat.opt.fermes?"Masquer":"Voir")+' les comptes fermés ('+fermes.length+')</button>';
-    if(etat.opt.fermes)h+='<div class="groupe">'+fermes.map(c=>ligneCompte(c,R[c.id])).join("")+'</div>';
+    h+='<button class="lien" id="bFermes" style="align-self:center">'+(etat.opt.fermes?"Masquer":"Voir")+' les comptes fermés ('+fermes.length+')</button>';
+    if(etat.opt.fermes)h+='<section class="carte fam" style="--fc:var(--c4)"><div class="sousgr">'+fermes.map(c=>ligneCompte(c,R[c.id])).join("")+'</div></section>';
   }
-  h+='</section>';
   h+='<p class="doux petit" style="text-align:center;padding:4px 10px">Tes chiffres restent sur cet appareil. Rien n\'est envoyé.</p>';
   app.innerHTML=h;
 
