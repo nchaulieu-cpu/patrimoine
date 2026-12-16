@@ -252,6 +252,15 @@ html[data-sens=prec]::view-transition-new(root){animation-name:entreG}
 @keyframes entreG{from{transform:translateX(-22%);opacity:0}}
 .cotebtn{text-align:left;width:100%;gap:10px}
 .plancarte{text-align:left;width:100%;gap:12px}
+.vf{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--trait)}
+.vf:last-child{border-bottom:0}
+.vf .ligne{width:100%;align-items:flex-start}
+.vf .nom{font-weight:600;min-width:0}
+.vf b{flex:none}
+.vf:active{opacity:.55}
+.vfq{padding:9px 0;border-bottom:1px solid var(--trait)}
+.vfq:last-child{border-bottom:0}
+#xPourC[hidden]{display:none}
 .plancarte .g{display:flex;flex-direction:column;gap:1px}
 .plancarte .chevron{font-size:1.6rem;color:var(--doux);line-height:1}
 .plancarte:active{opacity:.6}
@@ -478,7 +487,7 @@ function rendu(){
   const app=$("#app"),nav=$("#nav");
   if(!etat.comptes.length){nav.hidden=true;accueil(app);return}
   nav.hidden=false;
-  autoFixes();
+  lieRemb();autoFixes();
   const o=etat.opt.onglet==="dep"?"dep":"pat";
   nav.querySelectorAll("[data-o]").forEach(b=>{if(b.dataset.o===o)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   $("#bPlus").innerHTML=ICO.plus;
@@ -1042,7 +1051,52 @@ function planMois(cle){
   const entrees=fx.filter(f=>f.type==="rev").reduce((a,f)=>a+f.m,0),sorties=fx.filter(f=>f.type==="dep").reduce((a,f)=>a+f.m,0);
   const autres=etat.ev.filter(e=>e.k==="rev"&&!e.fixe&&e.d.startsWith(cle)).reduce((a,e)=>a+e.m,0);
   const budget=etat.opt.quotidien||0;
-  return{fx,entrees:entrees+autres,fixes:entrees,autres,sorties,budget,cote:entrees+autres-sorties-budget};
+  const parts=fx.filter(r=>r.type==="rev"&&r.pour&&fx.some(d=>d.id===r.pour&&d.type==="dep")).reduce((a,r)=>a+r.m,0);
+  return{fx,entrees:entrees+autres,fixes:entrees,autres,sorties,budget,parts,cote:entrees+autres-sorties-budget};
+}
+
+/* ---------- Parts remboursées ----------
+   Un revenu fixe peut rembourser une dépense fixe (champ « pour »). « Alex : part du loyer » se relie tout seul
+   à la seule dépense fixe dont le libellé contient « loyer » ; « pour: null » veut dire : ne rembourse rien. */
+const sansAcc=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const mots=s=>sansAcc(s).split(/[\s,()]+/).filter(Boolean);
+const quiDe=lib=>{const m=/^(.{1,30}?)\s*:\s/.exec(lib);return m?m[1].trim():lib};
+function lieRemb(){
+  let n=0;
+  for(const r of etat.fixes){
+    if(r.type!=="rev"||r.pour!==undefined)continue;
+    const m=/:\s*part\s+(?:de la |du |de l'|d'|des |de )?(.+)$/i.exec(r.lib);if(!m)continue;
+    const w=mots(m[1])[0];if(!w)continue;
+    const c=etat.fixes.filter(d=>d.type==="dep"&&mots(d.lib).includes(w));
+    if(c.length===1){r.pour=c[0].id;n++}
+  }
+  if(n)sauve();
+}
+const partsDe=(f,cle)=>etat.fixes.filter(r=>r.type==="rev"&&r.pour===f.id&&(!cle||actif(r,cle)));
+const fixeDe=x=>x.fixe?etat.fixes.find(f=>f.id===x.fixe):x;
+/* Sous-titre d'une ligne fixe : qui rembourse et ce qui reste, ou quelle dépense elle rembourse */
+function sousFixe(x,cle){
+  const f=fixeDe(x),k=x.type||x.k;
+  if(f&&k==="dep"){const ps=partsDe(f,cle);if(ps.length){const r=ps.reduce((a,p)=>a+p.m,0);
+    return ps.map(p=>esc(quiDe(p.lib))+' '+eur(p.m,{dec:true})).join(" + ")+' remboursés · reste <b class="num">'+eur(f.m-r,{dec:true})+'</b>'}}
+  if(f&&k==="rev"&&f.pour){const d=etat.fixes.find(y=>y.id===f.pour);if(d)return'Rembourse : '+esc(d.lib)}
+  return esc(catDe(k,x.cat).nom);
+}
+
+/* Ce qui reste vraiment pour toi, dépense par dépense */
+function vraiesFixes(cle){
+  const nomM=MOISL[Number(cle.slice(5))-1];
+  const deps=etat.fixes.filter(f=>f.type==="dep"&&actif(f,cle)).map(f=>{const ps=partsDe(f,cle),r=ps.reduce((a,p)=>a+p.m,0);return{f,ps,r,reste:f.m-r}}).sort((a,b)=>b.reste-a.reste);
+  const tP=deps.reduce((a,x)=>a+x.f.m,0),tR=deps.reduce((a,x)=>a+x.r,0),qui={};
+  for(const x of deps)for(const p of x.ps)qui[quiDe(p.lib)]=(qui[quiDe(p.lib)]||0)+p.m;
+  feuille('<h2>Mes vraies dépenses fixes</h2><p class="doux" style="margin-top:-8px">Ce qui reste pour toi en '+nomM+', une fois les parts remboursées.</p>'+
+    '<div class="stats"><div><span>Prélevé</span><b class="num">'+eur(tP,{dec:true})+'</b></div><div><span>Remboursé</span><b class="num plus">'+eur(tR,{dec:true})+'</b></div><div><span>Pour toi</span><b class="num">'+eur(tP-tR,{dec:true})+'</b></div></div>'+
+    (Object.keys(qui).length?'<div class="champ"><span class="lab">Qui te rembourse</span><div class="liste">'+Object.entries(qui).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="ligne vfq"><span>'+esc(n)+'</span><b class="num plus">'+eur(v,{dec:true})+'</b></div>').join("")+'</div></div>':'')+
+    '<div class="champ"><span class="lab">Dépense par dépense</span><div class="liste">'+deps.map(x=>'<button class="vf" data-fx="'+x.f.id+'"><span class="ligne"><span class="nom">'+esc(x.f.lib)+'</span><b class="num">'+eur(x.reste,{dec:true})+'</b></span>'+
+      '<span class="doux petit num">'+(x.ps.length?eur(x.f.m,{dec:true})+' prélevés − '+x.ps.map(p=>eur(p.m,{dec:true})+' '+esc(quiDe(p.lib))).join(" − "):'Rien de remboursé')+'</span></button>').join("")+'</div>'+
+    '<p class="aide">Pour relier un remboursement à sa dépense, touche-le dans tes dépenses fixes et choisis « Rembourse ».</p></div>'+
+    '<button class="b large" data-ferme>Fermer</button>',
+    (f,ferme)=>f.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{ferme();setTimeout(()=>formFixe(etat.fixes.find(x=>x.id===b.dataset.fx)),120)}));
 }
 
 /* Dépenses et revenus fixes : ils se comptent tout seuls le jour où ils tombent, à partir du mois de début du suivi.
@@ -1071,9 +1125,9 @@ const fixesAVenir=cle=>{
 
 let voirAVenir=false,voirPasses=false;
 /* Ligne d'une dépense ou entrée fixe, avec le jour dans une pastille */
-function ligneFixe(f,jour,attr,avenir){
+function ligneFixe(f,jour,attr,avenir,cle){
   return'<button class="fxl'+(avenir?" avenir":"")+'" '+attr+'><span class="jr'+(f.type==="rev"||f.k==="rev"?" rev":"")+'">'+jour+'</span>'+
-    '<span class="g"><span class="nom">'+esc(f.lib)+'</span><span class="doux petit">'+esc(catDe(f.type||f.k,f.cat).nom)+'</span></span>'+
+    '<span class="g"><span class="nom">'+esc(f.lib)+'</span><span class="doux petit">'+sousFixe(f,cle)+'</span></span>'+
     '<span class="d num '+(f.type==="rev"||f.k==="rev"?"plus":"")+'">'+eur(f.type==="rev"||f.k==="rev"?f.m:-f.m,{signe:true,dec:true})+'</span></button>';
 }
 function rendDep(app){
@@ -1104,9 +1158,9 @@ function rendDep(app){
   h+='</section>';
 
   /* 2. Le plan du mois, en une barre (détail derrière un toucher) */
-  const segs=[["Fixes",P.sorties,"--c5"],["Quotidien",P.budget,"--c3"],[P.cote<0?"Il manque":"De côté",Math.abs(P.cote),P.cote<0?"--moins":"--c2"]];
-  const tot=P.sorties+P.budget+Math.max(0,P.cote);
-  h+='<button class="carte plancarte" id="bPlan"><span class="ligne" style="width:100%"><span class="g"><h2>Le plan de '+nomM+'</h2><span class="doux petit num">'+eur(P.entrees)+' d\'entrées prévues</span></span><span class="chevron" aria-hidden="true">›</span></span>';
+  const segs=[["Fixes",P.sorties-P.parts,"--c5"],["Quotidien",P.budget,"--c3"],[P.cote<0?"Il manque":"De côté",Math.abs(P.cote),P.cote<0?"--moins":"--c2"]];
+  const tot=P.sorties-P.parts+P.budget+Math.max(0,P.cote);
+  h+='<button class="carte plancarte" id="bPlan"><span class="ligne" style="width:100%"><span class="g"><h2>Le plan de '+nomM+'</h2><span class="doux petit num">'+eur(P.entrees-P.parts)+' d\'entrées prévues'+(P.parts>0.004?', hors remboursements':'')+'</span></span><span class="chevron" aria-hidden="true">›</span></span>';
   if(tot>0)h+='<span class="repart" aria-hidden="true">'+segs.slice(0,P.cote>0?3:2).filter(x=>x[1]>0).map(x=>'<span style="flex-grow:'+(x[1]/tot).toFixed(4)+';background:var('+x[2]+')"></span>').join("")+'</span>';
   h+='<span class="legende">'+segs.map(x=>'<span><span class="n"><i style="background:var('+x[2]+')"></i>'+x[0]+'</span><b class="num'+(x[2]==="--moins"?" moins":"")+'">'+eur(x[1])+'</b></span>').join("")+'</span></button>';
 
@@ -1122,16 +1176,17 @@ function rendDep(app){
   h+='</section>';
 
   /* 4. Prélèvements et entrées fixes */
-  h+='<section class="carte fam" style="--fc:var(--c5)"><header class="famtete"><span class="pastille">'+ICO.fFixe+'</span><span class="g"><h2>Fixes</h2><span class="doux petit">Chaque mois</span></span>'+
-     '<span class="d"><span class="st num">'+eur(-P.sorties,{signe:true})+'</span>'+(P.fixes>0.004?'<span class="petit num plus">'+eur(P.fixes,{signe:true})+' d\'entrées</span>':'')+'</span></header>';
+  h+='<section class="carte fam" style="--fc:var(--c5)"><header class="famtete"><span class="pastille">'+ICO.fFixe+'</span><span class="g"><h2>Fixes</h2><span class="doux petit">'+(P.parts>0.004?'Ce qui reste pour toi':'Chaque mois')+'</span></span>'+
+     '<span class="d"><span class="st num">'+eur(-(P.sorties-P.parts),{signe:true})+'</span>'+(P.parts>0.004?'<span class="petit num plus">'+eur(P.parts,{dec:true})+' remboursés</span>':'')+'</span></header>'+
+     '<button class="b large" id="bVraies" style="margin-top:8px">Mes vraies dépenses fixes</button>';
   if(aVenir.length){
     const vus=futur||voirAVenir||aVenir.length<=4?aVenir:aVenir.slice(0,3);
-    h+='<div class="sousgr"><h3><span>À venir</span><span class="num">'+aVenir.length+'</span></h3>'+vus.map(f=>ligneFixe(f,Math.min(f.jour,nj),'data-fxr="'+f.id+'"',true)).join("")+
+    h+='<div class="sousgr"><h3><span>À venir</span><span class="num">'+aVenir.length+'</span></h3>'+vus.map(f=>ligneFixe(f,Math.min(f.jour,nj),'data-fxr="'+f.id+'"',true,cle)).join("")+
        (vus.length<aVenir.length?'<button class="lien" id="bAVenir" style="align-self:flex-start;padding-top:8px">Voir les '+(aVenir.length-vus.length)+' autres à venir</button>':'')+'</div>';
   }
   if(fixOps.length){
     const vus=voirPasses||fixOps.length<=4?fixOps:fixOps.slice(0,3);
-    h+='<div class="sousgr"><h3><span>Déjà passés</span><span class="num">'+fixOps.length+'</span></h3>'+vus.map(e=>ligneFixe(e,Number(e.d.slice(8)),'data-op="'+e.id+'"',false)).join("")+
+    h+='<div class="sousgr"><h3><span>Déjà passés</span><span class="num">'+fixOps.length+'</span></h3>'+vus.map(e=>ligneFixe(e,Number(e.d.slice(8)),'data-op="'+e.id+'"',false,cle)).join("")+
        (vus.length<fixOps.length?'<button class="lien" id="bPasses" style="align-self:flex-start;padding-top:8px">Voir les '+(fixOps.length-vus.length)+' autres passés</button>':'')+'</div>';
   }
   h+='<button class="lien" id="bGereFx" style="align-self:flex-start;margin-top:8px">Gérer mes dépenses et revenus fixes</button></section>';
@@ -1154,6 +1209,7 @@ function rendDep(app){
   const bpa=$("#bPasses");if(bpa)bpa.onclick=()=>{voirPasses=true;rendu()};
   $("#bGereFx").onclick=gereFixes;
   const bpt=$("#bPtDep");if(bpt)bpt.onclick=point;
+  $("#bVraies").onclick=()=>vraiesFixes(cle);
   app.querySelectorAll("[data-fxr]").forEach(b=>b.onclick=()=>ficheFixe(etat.fixes.find(f=>f.id===b.dataset.fxr),cle));
   app.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>formOp(etat.ev.find(e=>e.id===b.dataset.op)));
 }
@@ -1161,12 +1217,14 @@ function rendDep(app){
 /* Le détail du plan du mois */
 function planFeuille(cle){
   const P=planMois(cle),B=bilanMois(cle),nomM=MOISL[Number(cle.slice(5))-1];
-  const revs=P.fx.filter(f=>f.type==="rev"),grp=groupesEntrees(revs);
+  const revs=P.fx.filter(f=>f.type==="rev"&&!(f.pour&&P.fx.some(d=>d.id===f.pour))),grp=groupesEntrees(revs);
+  const qui={};for(const r of P.fx)if(r.type==="rev"&&r.pour&&P.fx.some(d=>d.id===r.pour))qui[quiDe(r.lib)]=(qui[quiDe(r.lib)]||0)+r.m;
   feuille('<h2>Le plan de '+nomM+'</h2>'+
     '<div class="plan">'+
-      '<div class="ligne pl"><span>Entrées'+(P.autres>0.004?'<br><span class="doux petit">dont '+eur(P.autres)+' reçus en plus des fixes</span>':'')+'</span><b class="num plus">'+eur(P.entrees,{signe:true,dec:true})+'</b></div>'+
+      '<div class="ligne pl"><span>Entrées'+(P.autres>0.004?'<br><span class="doux petit">dont '+eur(P.autres)+' reçus en plus des fixes</span>':'')+'</span><b class="num plus">'+eur(P.entrees-P.parts,{signe:true,dec:true})+'</b></div>'+
       (grp.length?'<div class="sous">'+grp.map(([n,v])=>'<div class="ligne"><span class="doux">'+esc(n)+'</span><span class="num doux">'+eur(v,{dec:true})+'</span></div>').join("")+'</div>':'')+
-      '<div class="ligne pl"><span>Prélèvements fixes</span><b class="num">'+eur(-P.sorties,{signe:true,dec:true})+'</b></div>'+
+      '<div class="ligne pl"><span>Dépenses fixes'+(P.parts>0.004?'<br><span class="doux petit">'+eur(P.sorties,{dec:true})+' prélevés − '+eur(P.parts,{dec:true})+' remboursés</span>':'')+'</span><b class="num">'+eur(-(P.sorties-P.parts),{signe:true,dec:true})+'</b></div>'+
+      (Object.keys(qui).length?'<div class="sous">'+Object.entries(qui).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="ligne"><span class="doux">Remboursé par '+esc(n)+'</span><span class="num doux">'+eur(v,{dec:true})+'</span></div>').join("")+'</div>':'')+
       '<button class="ligne pl" id="pBud"><span>Budget du quotidien</span>'+(P.budget?'<b class="num">'+eur(-P.budget,{signe:true,dec:true})+'</b>':'<b class="lienb">À fixer</b>')+'</button>'+
       '<div class="ligne pl tot"><span style="font-weight:650">'+(P.cote>=0?"À mettre de côté":"Il manque")+'</span><b class="num '+(P.cote<0?"moins":"")+'">'+eur(Math.abs(P.cote),{dec:true})+'</b></div>'+
     '</div>'+
@@ -1260,7 +1318,7 @@ function gereFixes(){
   const tri2=etat.fixes.slice().sort((a,b)=>a.jour-b.jour);
   feuille('<h2>Dépenses fixes</h2><p class="doux petit" style="margin-top:-8px">Elles se comptent toutes seules chaque mois, à leur date, dans l\'onglet Dépenses.</p>'+
     (tri2.length?'<div class="liste">'+tri2.map(fx=>{const ca=catDe(fx.type,fx.cat),cp=etat.comptes.find(x=>x.id===fx.c);
-      return'<button class="op" data-fx="'+fx.id+'"><span class="g"><span style="font-weight:600">'+esc(fx.lib)+'</span><span class="doux petit">le '+fx.jour+' · '+esc(ca.nom)+(cp?" · "+esc(cp.nom):"")+periodeFixe(fx)+'</span></span>'+
+      return'<button class="op" data-fx="'+fx.id+'"><span class="g"><span style="font-weight:600">'+esc(fx.lib)+'</span><span class="doux petit">le '+fx.jour+' · '+sousFixe(fx,mc(auj()))+(cp?" · "+esc(cp.nom):"")+periodeFixe(fx)+'</span></span>'+
       '<span class="d num '+(fx.type==="rev"?"plus":"")+'">'+eur(fx.type==="rev"?fx.m:-fx.m,{signe:true,dec:true})+'</span></button>'}).join("")+'</div>'+
       '<p class="petit">Solde fixe de '+MOISL[new Date().getMonth()]+' : <b class="num '+cls(net(etat.fixes.filter(x=>actif(x,mc(auj())))))+'">'+eur(net(etat.fixes.filter(x=>actif(x,mc(auj())))),{signe:true})+'</b></p>':'')+
     '<button class="b plein large" id="gAj">Ajouter une dépense ou un revenu fixe</button><button class="b large" data-ferme>Fermer</button>',
@@ -1279,11 +1337,14 @@ function formFixe(fx){
     '<div class="champ" style="flex:1"><label for="xFi">Jusqu\'à <span style="font-weight:400">(facultatif)</span></label><input id="xFi" type="month" value="'+(fx&&fx.fin?fx.fin:"")+'"></div></div>'+
     '<div class="champ"><label for="xJ">Jour du mois</label><input id="xJ" type="number" inputmode="numeric" min="1" max="31" value="'+(fx?fx.jour:new Date().getDate())+'"></div>'+
     '<div class="champ"><span class="lab">Catégorie</span><div class="choix" id="xC"></div></div>'+
+    '<div class="champ" id="xPourC"><label for="xPour">Rembourse une dépense fixe <span style="font-weight:400">(facultatif)</span></label><select id="xPour"><option value="">Non</option>'+
+      etat.fixes.filter(d=>d.type==="dep").sort((a,b)=>a.lib.localeCompare(b.lib,"fr")).map(d=>'<option value="'+d.id+'"'+(fx&&fx.pour===d.id?" selected":"")+'>'+esc(d.lib)+' ('+eur(d.m,{dec:true})+')</option>').join("")+'</select>'+
+      '<p class="aide">Une part qu\'on te rend : elle sera déduite de cette dépense.</p></div>'+
     '<div class="champ"><span class="lab">Compte</span><div class="choix">'+puceComptes(compte)+'</div></div>'+
     '<button class="b plein large" id="xOk">Enregistrer</button>'+(neuf?'':'<button class="b large rouge" id="xSup">Supprimer</button>')+'<button class="b large" data-ferme>Annuler</button>',
     (f,ferme)=>{
       const dessine=()=>{f.querySelector("#xC").innerHTML=puceCats(k,cat);f.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{cat=b.dataset.ca;dessine()})};
-      const typ=x=>{k=x;f.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));if(!etat.cats[k].some(c=>c.id===cat))cat=null;dessine()};
+      const typ=x=>{k=x;f.querySelectorAll("[data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));if(!etat.cats[k].some(c=>c.id===cat))cat=null;f.querySelector("#xPourC").hidden=k!=="rev";dessine()};
       f.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>typ(b.dataset.k));typ(k);
       f.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>{compte=b.dataset.cp;f.querySelectorAll("[data-cp]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cp===compte))});
       if(neuf)setTimeout(()=>f.querySelector("#xL").focus(),300);
@@ -1295,7 +1356,7 @@ function formFixe(fx){
         if(!cat){toast("Choisis une catégorie");return}
         const des=f.querySelector("#xDe").value||null,fin=f.querySelector("#xFi").value||null;
         if(des&&fin&&fin<des){toast("La fin doit suivre le début");return}
-        const v={type:k,lib,m,jour,cat,c:compte||null,des,fin};
+        const v={type:k,lib,m,jour,cat,c:compte||null,des,fin,pour:k==="rev"?(f.querySelector("#xPour").value||null):null};
         if(neuf)etat.fixes.push({id:uid(),...v});else Object.assign(fx,v);
         sauve();ferme();rendu();toast("Dépense fixe enregistrée");setTimeout(gereFixes,150);
       };
