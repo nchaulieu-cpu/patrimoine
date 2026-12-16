@@ -252,6 +252,13 @@ html[data-sens=prec]::view-transition-new(root){animation-name:entreG}
 @keyframes entreG{from{transform:translateX(-22%);opacity:0}}
 .cotebtn{text-align:left;width:100%;gap:10px}
 .plancarte{text-align:left;width:100%;gap:12px}
+.calc{display:flex;flex-direction:column;width:100%}
+.cl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--trait)}
+.cl .n{display:flex;align-items:center;gap:8px;color:var(--doux)}
+.cl i{width:9px;height:9px;border-radius:3px;flex:none}
+.cl.tot{border-bottom:0;padding-top:10px}
+.cl.tot .n{color:var(--ink);font-weight:650}
+.cl.tot b{font-size:1.3rem}
 .manque{display:block;background:var(--creux);border-radius:12px;padding:10px 12px;color:var(--ink);line-height:1.4}
 .compte .nom i.pt{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:7px;vertical-align:2px}
 .vf{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--trait)}
@@ -327,7 +334,7 @@ const CATS={
 const CC=["#5b6ee1","#2fa59a","#e0a21f","#e0605a","#9a6fd6","#3b9be0","#d9679f","#6fa84a","#cf8a3c","#27b3b8","#b89a3e","#8a93a3","#c0504d","#4f7fb8"];
 
 /* ---------- Données ---------- */
-const APPV=12;
+const APPV=13;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const tri=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0);
 function catsDefaut(){const o={};for(const t in CATS)o[t]=CATS[t].map((x,i)=>({id:x[0],nom:x[1],co:i}));return o}
@@ -1189,34 +1196,38 @@ function rendDep(app){
 
   /* Première fois : à partir de quel mois suivre le quotidien */
   if(!deb){const proch=decal(cur,1);
-    h+='<section class="debut"><h2>À partir de quand suis-tu ton quotidien ici ?</h2><p class="doux petit">Les mois d\'avant ne s\'afficheront pas. Tes dépenses et revenus fixes se compteront tout seuls à partir de ce mois.</p>'+
+    h+='<section class="debut"><h2>À partir de quand suis-tu tes dépenses ici ?</h2><p class="doux petit">Les mois d\'avant ne s\'afficheront pas. Tes dépenses et revenus fixes se compteront tout seuls à partir de ce mois.</p>'+
       '<div class="boutons"><button class="b" data-deb="'+cur+'">En '+MOISL[Number(cur.slice(5))-1]+'</button><button class="b plein" data-deb="'+proch+'">Dès '+MOISL[Number(proch.slice(5))-1]+'</button></div></section>';}
 
   /* 1. En grand : ce qu'il reste à dépenser */
   h+='<section class="hero">';
   if(futur){
     h+='<p class="doux">'+(cle===deb?"Ton suivi commence le 1er "+nomM:"Le mois de "+nomM+" n\'a pas commencé")+'</p>'+
-       (P.budget?'<p class="total num">'+eur(P.budget)+'</p><p class="doux">à dépenser au quotidien en '+nomM+'</p>':'');
+       (P.budget?'<p class="total num">'+eur(P.budget)+'</p><p class="doux">de budget mensuel en '+nomM+'</p>':'');
   }else if(P.budget){
     h+='<p class="doux">'+(reste<0?"Budget dépassé de":enCours?"Il te reste":"Il est resté")+'</p><p class="total num '+(reste<0?"moins":"")+'">'+eur(Math.abs(reste))+'</p>'+
-       '<p class="doux">'+(reste<0?"au-delà de ton budget du quotidien":"à dépenser au quotidien")+(enCours?' · '+restants+' jour'+(restants>1?"s":"")+' restant'+(restants>1?"s":""):'')+'</p>';
-  }else h+='<p class="doux">Dépensé au quotidien</p><p class="total num">'+eur(quotidien)+'</p>';
+       '<p class="doux">'+(reste<0?"au-delà de ton budget mensuel":"à dépenser ce mois-ci")+(enCours?' · '+restants+' jour'+(restants>1?"s":"")+' restant'+(restants>1?"s":""):'')+'</p>';
+  }else h+='<p class="doux">Dépensé ce mois-ci</p><p class="total num">'+eur(quotidien)+'</p>';
   h+='</section>';
 
   /* 2. Le plan du mois, en une barre (détail derrière un toucher) */
-  const segs=[["Fixes",P.sorties-P.parts,"--c5"],["Quotidien",P.budget,"--c3"]];if(P.cote>=0)segs.push(["À mettre de côté",P.cote,"--c2"]);
-  const tot=P.sorties-P.parts+P.budget+Math.max(0,P.cote);
-  h+='<button class="carte plancarte" id="bPlan"><span class="ligne" style="width:100%"><span class="g"><h2>Le plan de '+nomM+'</h2><span class="doux petit num">'+eur(P.entrees-P.parts)+' d\'entrées prévues'+(P.parts>0.004?', hors remboursements':'')+'</span></span><span class="chevron" aria-hidden="true">›</span></span>';
-  if(tot>0)h+='<span class="repart" aria-hidden="true">'+segs.filter(x=>x[1]>0).map(x=>'<span style="flex-grow:'+(x[1]/tot).toFixed(4)+';background:var('+x[2]+')"></span>').join("")+'</span>';
-  h+='<span class="legende">'+segs.map(x=>'<span><span class="n"><i style="background:var('+x[2]+')"></i>'+x[0]+'</span><b class="num'+(x[2]==="--moins"?" moins":"")+'">'+eur(x[1])+'</b></span>').join("")+'</span>'+
-     (P.cote<0?'<span class="manque petit">Tes fixes et ton budget du quotidien dépassent tes entrées de <b class="num">'+eur(-P.cote)+'</b> ce mois-ci : il n\'y a rien à mettre de côté.</span>':'')+'</button>';
+  const net=P.sorties-P.parts,segs=[[net,"--c5"],[P.budget,"--c3"]];if(P.cote>0)segs.push([P.cote,"--c2"]);
+  const tot=segs.reduce((a,x)=>a+Math.max(0,x[0]),0);
+  h+='<button class="carte plancarte" id="bPlan"><span class="ligne" style="width:100%"><span class="g"><h2>Le plan de '+nomM+'</h2><span class="doux petit">Ce qui reste une fois tout payé</span></span><span class="chevron" aria-hidden="true">›</span></span>';
+  if(tot>0)h+='<span class="repart" aria-hidden="true">'+segs.filter(x=>x[0]>0).map(x=>'<span style="flex-grow:'+(x[0]/tot).toFixed(4)+';background:var('+x[1]+')"></span>').join("")+'</span>';
+  h+='<span class="calc">'+
+     '<span class="cl"><span class="n"><i style="background:var(--plus)"></i>Entrées prévues</span><b class="num">'+eur(P.entrees-P.parts,{signe:true})+'</b></span>'+
+     '<span class="cl"><span class="n"><i style="background:var(--c5)"></i>Dépenses fixes</span><b class="num">'+eur(-net,{signe:true})+'</b></span>'+
+     '<span class="cl"><span class="n"><i style="background:var(--c3)"></i>Budget mensuel</span>'+(P.budget?'<b class="num">'+eur(-P.budget,{signe:true})+'</b>':'<b class="lienb">À fixer</b>')+'</span>'+
+     '<span class="cl tot"><span class="n"><i style="background:var(--c2)"></i>À mettre de côté</span><b class="num">'+eur(Math.max(0,P.cote))+'</b></span></span>'+
+     (P.cote<0?'<span class="manque petit">Ce mois-ci, tes entrées ne couvrent pas tes fixes et ton budget mensuel : il manque <b class="num">'+eur(-P.cote)+'</b>, pris sur ton compte courant.</span>':'')+'</button>';
 
   /* 3. Au quotidien */
-  h+='<section class="carte fam" style="--fc:var(--c3)"><header class="famtete"><span class="pastille">'+ICO.fQuot+'</span><span class="g"><h2>Au quotidien</h2><span class="doux petit">'+
-     (P.budget?'Budget '+eur(P.budget):'Pas de budget fixé')+'</span></span><span class="d"><span class="petit doux">Dépensé</span><span class="st num">'+eur(quotidien)+'</span></span></header>';
-  if(P.budget)h+='<button class="jaugeb" id="bBud" aria-label="Modifier le budget du quotidien"><span class="jauge"><i style="width:'+Math.min(100,quotidien/P.budget*100)+'%;background:var('+(reste<0?"--moins":"--fc")+')"></i></span>'+
+  h+='<section class="carte fam" style="--fc:var(--c3)"><header class="famtete"><span class="pastille">'+ICO.fQuot+'</span><span class="g"><h2>Budget mensuel</h2><span class="doux petit">'+
+     (P.budget?eur(P.budget)+' par mois':'Pas de budget fixé')+'</span></span><span class="d"><span class="petit doux">Dépensé</span><span class="st num">'+eur(quotidien)+'</span></span></header>';
+  if(P.budget)h+='<button class="jaugeb" id="bBud" aria-label="Modifier le budget mensuel"><span class="jauge"><i style="width:'+Math.min(100,quotidien/P.budget*100)+'%;background:var('+(reste<0?"--moins":"--fc")+')"></i></span>'+
      '<span class="ligne petit"><span class="doux num">'+eur(quotidien)+' sur '+eur(P.budget)+'</span><span class="lienb">Modifier le budget</span></span></button>';
-  else h+='<button class="b" id="bBud" style="align-self:flex-start;margin-top:6px">Fixer mon budget du quotidien</button>';
+  else h+='<button class="b" id="bBud" style="align-self:flex-start;margin-top:6px">Fixer mon budget mensuel</button>';
   if(autres.length){let jr=null;h+='<div class="sousgr">';for(const e of autres){if(e.d!==jr){jr=e.d;h+='<p class="jour">'+jourLib(e.d)+'</p>'}h+=ligneOp(e)}h+='</div>'}
   else if(!futur)h+='<p class="doux petit" style="padding:8px 0 2px">Aucune dépense notée'+(enCours?' pour l\'instant. Touche + pour en ajouter une.':'.')+'</p>';
   if(B.dep>0)h+='<button class="lien" id="bCats" style="align-self:flex-start;margin-top:6px">Voir les dépenses par catégorie</button>';
@@ -1242,7 +1253,7 @@ function rendDep(app){
   const mvts=etat.ev.filter(e=>(e.k==="vers"||e.k==="ret")&&e.d.startsWith(cle)).sort(tri),parC={};
   for(const e of mvts)(parC[e.c]=parC[e.c]||[]).push(e);
   h+='<section class="carte fam" style="--fc:var(--c2)"><header class="famtete"><span class="pastille">'+ICO.fCote+'</span><span class="g"><h2>Mis de côté</h2><span class="doux petit num">'+
-     (P.cote>0?'À mettre de côté : '+eur(P.cote):'Rien de prévu ce mois-ci')+'</span></span><span class="d"><span class="st num">'+(futur?"–":eur(B.cote))+'</span></span></header>';
+     (P.cote>0?'Objectif du mois : '+eur(P.cote):'Rien de prévu ce mois-ci')+'</span></span><span class="d"><span class="st num">'+(futur?"–":eur(B.cote))+'</span></span></header>';
   if(!futur&&P.cote>0){const r=P.cote-B.cote;
     h+='<span class="jauge" style="margin-top:8px"><i style="width:'+Math.max(0,Math.min(100,B.cote/P.cote*100))+'%;background:var(--fc)"></i></span>'+
        '<span class="doux petit num" style="padding-top:6px">'+(r>0.004?'Encore '+eur(r)+' à mettre de côté':'<b class="plus">Ce qui était prévu est mis de côté</b>')+'</span>'}
@@ -1282,11 +1293,11 @@ function planFeuille(cle){
       (grp.length?'<div class="sous">'+grp.map(([n,v])=>'<div class="ligne"><span class="doux">'+esc(n)+'</span><span class="num doux">'+eur(v,{dec:true})+'</span></div>').join("")+'</div>':'')+
       '<div class="ligne pl"><span>Dépenses fixes'+(P.parts>0.004?'<br><span class="doux petit">'+eur(P.sorties,{dec:true})+' prélevés − '+eur(P.parts,{dec:true})+' remboursés</span>':'')+'</span><b class="num">'+eur(-(P.sorties-P.parts),{signe:true,dec:true})+'</b></div>'+
       (Object.keys(qui).length?'<div class="sous">'+Object.entries(qui).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="ligne"><span class="doux">Remboursé par '+esc(n)+'</span><span class="num doux">'+eur(v,{dec:true})+'</span></div>').join("")+'</div>':'')+
-      '<button class="ligne pl" id="pBud"><span>Budget du quotidien</span>'+(P.budget?'<b class="num">'+eur(-P.budget,{signe:true,dec:true})+'</b>':'<b class="lienb">À fixer</b>')+'</button>'+
-      '<div class="ligne pl tot"><span style="font-weight:650">'+(P.cote>=0?"À mettre de côté":"Il manque")+'</span><b class="num '+(P.cote<0?"moins":"")+'">'+eur(Math.abs(P.cote),{dec:true})+'</b></div>'+
-    '</div>'+
+      '<button class="ligne pl" id="pBud"><span>Budget mensuel</span>'+(P.budget?'<b class="num">'+eur(-P.budget,{signe:true,dec:true})+'</b>':'<b class="lienb">À fixer</b>')+'</button>'+
+      '<div class="ligne pl tot"><span style="font-weight:650">À mettre de côté</span><b class="num">'+eur(Math.max(0,P.cote),{dec:true})+'</b></div>'+
+    '</div>'+(P.cote<0?'<p class="manque petit">Il manque <b class="num">'+eur(-P.cote,{dec:true})+'</b> ce mois-ci, pris sur ton compte courant.</p>':'')+
     (B.cote>0.004?'<p class="petit"><b class="num plus">'+eur(B.cote)+'</b> <span class="doux">déjà mis de côté sur tes livrets et placements ce mois-ci.</span></p>':'')+
-    '<p class="aide">Pour mettre de côté, mets à jour ton livret ou ton placement dans l\'onglet Patrimoine : l\'argent est pris sur ton compte courant.</p>'+
+    '<p class="aide">Pour mettre de côté, touche « Mettre de côté » dans la carte Mis de côté : l\'argent est pris sur ton compte courant.</p>'+
     '<button class="b large" id="pFix">Mes dépenses et revenus fixes</button><button class="b large" data-ferme>Fermer</button>',
     (f,ferme)=>{
       f.querySelector("#pBud").onclick=()=>{ferme();setTimeout(budget,120)};
@@ -1424,7 +1435,7 @@ function formFixe(fx){
 }
 
 function budget(){
-  feuille('<h2>Budget du quotidien</h2><p class="doux petit" style="margin-top:-8px">Ce que tu veux dépenser au plus chaque mois en courses, sorties, essence, imprévus. Sans les prélèvements fixes, qui sont déjà comptés à part.</p>'+
+  feuille('<h2>Budget mensuel</h2><p class="doux petit" style="margin-top:-8px">Ce que tu veux dépenser au plus chaque mois en courses, sorties, essence, imprévus. Sans les prélèvements fixes, qui sont déjà comptés à part.</p>'+
     '<div class="champ"><label for="bM">Montant par mois</label><input id="bM" class="montant num" inputmode="decimal" placeholder="0" value="'+(etat.opt.quotidien?valTxt(etat.opt.quotidien):"")+'"></div>'+
     '<button class="b plein large" id="bOk">Enregistrer</button>'+(etat.opt.quotidien?'<button class="b large" id="bSup">Retirer le budget</button>':'')+'<button class="b large" data-ferme>Annuler</button>',
     (f,ferme)=>{
